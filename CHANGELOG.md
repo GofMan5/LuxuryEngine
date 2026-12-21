@@ -2,6 +2,21 @@
 
 All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc2.md](docs/project/RELEASE_NOTES_0.1.0-rc2.md). Release candidates are unsigned pre-1.0 builds (`source_vcs: NO_GIT` prior to Git initialization).
 
+## [Unreleased]
+
+### Fixed
+- **`ssao.wgsl` half-res integer alignment & `ssao_upsample.wgsl` sigma tuning:** fixed IEEE-754 boundary truncation where half-res texel centers landed on exact integer boundaries of the full-res depth texture (shifting normals, hash, and center samples by 1 pixel), and tightened `sigma_z` from `max(0.08, z * 0.03)` to `max(0.008, z * 0.003)`. In `ssao_diff_gpu`: `mae` `3.6743 -> 0.1873` (`19.6x`), `non_edge_mae` `3.5632 -> 0.0844`, `bias` `-1.5470 -> +0.0082`, `psnr_db` `31.88 -> 44.32 dB`, `edge_mae` `8.6266 -> 5.0811` (`96.6%` exact-zero pixels); `half_res_ssao` remains opt-in (`false`).
+- **`task_graph::dag_runs_concurrent_readers_in_parallel_and_serializes_writer`:** replaced flaky `thread::sleep` synchronization with a deterministic timeout-guarded `Condvar` rendezvous (`100/100` passing iterations).
+
+### Added
+- **GitHub Security CI & Dependabot:** added `.github/workflows/audit.yml` (`cargo audit --deny warnings` via checksum-verified `taiki-e/install-action@v2.91.5`) and `.github/dependabot.yml` (weekly `cargo` and `github-actions` updates).
+- **`tools/check-docs.ps1` gitignored-link guard:** rejects local Markdown links targeting paths matched by `git check-ignore` (UTF-8 LF stdin via `ProcessStartInfo`, PS 5.1 compatible) when inside a Git checkout.
+
+### Changed
+- Upgraded `.github/workflows/ci.yml` actions to `actions/checkout@v7.0.1` (Node.js 24 native), `dtolnay/rust-toolchain@v1`, and `Swatinem/rust-cache@v2.9.3`.
+- Removed 8 verified-empty legacy directories under `crates/` (`luxury-audio`, `luxury-ecs`, `luxury-editor`, `luxury-input`, `luxury-math`, `luxury-physics`, `luxury-scripting`, `luxury-ui`).
+- Captured clean `[IDLE]` (`nvidia-smi: 0%` before and after) Wave 4 GPU matrix on RTX 3060 (`mat_1024`: `1.743 / 2.697 ms`, `skin_1000`: `2.738 / 2.957 ms`, `res_4k_4x -> half_ssao`: `13.519 -> 11.295 ms` Vk / `17.802 -> 17.542 ms` DX12, `-45.8% / -46.2%` SSAO).
+
 ## [0.1.0-rc2] — 2026-12-21
 
 ### Added

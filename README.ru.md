@@ -103,7 +103,7 @@ flowchart TD
 
 ## Бенчмарки (`RTX 3060`, driver `621.47`, `12` потоков, `--release`)
 
-Все цифры сняты локально на **NVIDIA GeForce RTX 3060** (12 аппаратных потоков, `lto = "thin"`, без шума DWM `acquire_ms` в `stress_bench`). Для GPU явно указан режим нагрузки: **`[IDLE]`** vs **`[BUSY GPU]`** (фоновая нагрузка `nvidia-smi: 78–83%, 131–143 W, 75–79 °C` во время матрицы Волны 4).
+Все цифры сняты локально на **NVIDIA GeForce RTX 3060** (12 аппаратных потоков, `lto = "thin"`, без шума DWM `acquire_ms` в `stress_bench`). GPU-матрица Волны 4 (после `rc2`) снята в чистом **`[IDLE]`** (`nvidia-smi: 0%` до и после, `38.5–111.1 W`, `48–65 °C`).
 
 ### Масштабирование CPU (`cpu_scaling`, `--release`, `12T`)
 
@@ -120,23 +120,30 @@ flowchart TD
 | `parallel_map_into_16k` | — | `0.427 ms (0.40×)` | `0.177–0.185 ms` | `0.96–1.11×` (grain-gated) |
 | `parallel_map_into_64k` | — | — | `0.524 ms` | `1.36× @ 12T` |
 
-### GPU-матрица (`stress_bench`, `1280×720`, если не указано иное)
+### GPU-матрица (`stress_bench`, `1280×720`, если не указано иное, `[IDLE]`)
 
-| Вектор | Масштаб | Vulkan (`total_frame_ms`) | DX12 (`total_frame_ms`) | Нагрузка | Счётчики |
-|---|---|---:|---:|---|---|
-| `tier3_5k_720p` | 5 000 inst, 512 светов, ultra | `1.272 ms` (`cpu 1.054`) | `1.523 ms` (`cpu 1.664`) | `[IDLE]` | `d=24 ind=9 p=6` |
-| `tier4_10k_720p` | 10 000 inst, 1 024 света, ultra | `1.564 ms` (`cpu 1.586`) | `1.895 ms` (`cpu 1.794`) | `[IDLE]` | `d=24 ind=9 p=6` |
-| `mat_64` | 5 000 inst, 64 PBR mats | `2.054 ms` (`cpu 1.545`) | `3.203 ms` (`cpu 2.384`) | `[BUSY GPU]` | `d=4 ind=4 p=5 bg=7` |
-| `mat_256` | 5 000 inst, 256 PBR mats | `2.027 ms` (`cpu 1.533`) | `2.886 ms` (`cpu 2.520`) | `[BUSY GPU]` | `d=4 ind=4 p=5 bg=7` |
-| `mat_1024` | 5 000 inst, 1 024 PBR mats | `2.025 ms` (`cpu 1.699`) | `3.005 ms` (`cpu 2.404`) | `[BUSY GPU]` | `d=4 ind=4 p=5 bg=7` |
-| `skin_500` | 500×64 кости, 256k tris | `2.022 ms` (`cpu 1.640`) | `2.623 ms` (`cpu 2.456`) | `[BUSY GPU]` | `d=8 bg=10` |
-| `skin_1000` | 1 000×64 кости, 512k tris | `3.009 ms` (`cpu 3.478`) | `3.834 ms` (`cpu 3.319`) | `[BUSY GPU]` | `d=8 bg=10` |
-| `dyn_storm_16k` | 16 384 движущихся объекта | `3.657 ms` | `5.520 ms` | `[BUSY GPU]` | `d=4 ind=5 bg=7` |
-| `highpoly_10m` | 9.97M tris, 4-CSM + Hi-Z | `11.777 ms` | `15.359 ms` | `[BUSY GPU]` | `d=4 ind=5 bg=7` |
-| `res_4k_4x` | 3840×2160, 4× MSAA | `13.930 ms` (`6.541 ms` `[IDLE]`) | `21.698 ms` (`8.462 ms` `[IDLE]`) | `[BUSY GPU]` | `SSAO 0.929 / 0.910` |
-| `res_4k_4x_half_ssao` | 3840×2160, opt-in bilateral | `13.214 ms` | `21.395 ms` | `[BUSY GPU]` | `SSAO+Up 0.536 / 0.522` |
-| `overdraw_1024` | 1 024 света + 4 096 частиц | `3.718 ms` | `4.809 ms` | `[BUSY GPU]` | `d=4 ind=4 bg=7` |
-| `overload_cliffs` | 8 сценариев перегрузки + recovery | **`8/8 PASS`** | **`8/8 PASS`** | `[BUSY GPU]` | — |
+| Вектор | Масштаб | Vulkan (`total_frame_ms`) | DX12 (`total_frame_ms`) | Счётчики |
+|---|---|---:|---:|---|
+| `tier1_50` | 50 inst, 4 света | `0.440 ms` (`cpu 0.551`) | `0.480 ms` (`cpu 0.839`) | `d=8 ind=5 p=7 bg=15` |
+| `tier2_1k` | 1 000 inst, 128 светов | `1.157 ms` (`cpu 0.749`) | `1.644 ms` (`cpu 1.506`) | `d=24 ind=5 p=7 bg=19` |
+| `tier3_5k_720p` | 5 000 inst, 512 светов, ultra | `2.170 ms` (`cpu 1.151`) | `3.172 ms` (`cpu 2.872`) | `d=24 ind=5 p=7 bg=19` |
+| `tier3_5k_1080p` | 1920×1080, 5 000 inst, 512 светов | `3.921 ms` (`cpu 1.205`) | `6.995 ms` (`cpu 4.212`) | `d=24 ind=5 p=7 bg=19` |
+| `tier4_10k_720p` | 10 000 inst, 1 024 света, ultra | `3.442 ms` (`cpu 1.825`) | `5.058 ms` (`cpu 2.819`) | `d=24 ind=5 p=7 bg=19` |
+| `mat_64` | 5 000 inst, 64 PBR mats | `1.932 ms` (`cpu 1.698`) | `2.456 ms` (`cpu 1.654`) | `d=4 ind=4 p=5 bg=7` |
+| `mat_256` | 5 000 inst, 256 PBR mats | `1.746 ms` (`cpu 1.733`) | `2.782 ms` (`cpu 1.527`) | `d=4 ind=4 p=5 bg=7` |
+| `mat_1024` | 5 000 inst, 1 024 PBR mats | `1.743 ms` (`cpu 1.605`) | `2.697 ms` (`cpu 1.694`) | `d=4 ind=4 p=5 bg=7` |
+| `skin_100` | 100×64 кости, 51.2k tris | `0.721 ms` (`cpu 0.766`) | `0.853 ms` (`cpu 0.717`) | `d=8 bg=10` |
+| `skin_500` | 500×64 кости, 256k tris | `1.866 ms` (`cpu 1.302`) | `2.256 ms` (`cpu 1.021`) | `d=8 bg=10` |
+| `skin_1000` | 1 000×64 кости, 512k tris | `2.738 ms` (`cpu 1.970`) | `2.957 ms` (`cpu 1.723`) | `d=8 bg=10` |
+| `dyn_storm_10k` | 10 000 движущихся объектов | `2.933 ms` (`cpu 1.707`) | `3.953 ms` (`cpu 1.924`) | `d=4 ind=5 p=5 bg=7` |
+| `dyn_storm_16k` | 16 384 движущихся объекта | `3.394 ms` (`cpu 2.264`) | `5.453 ms` (`cpu 2.422`) | `d=4 ind=5 p=5 bg=7` |
+| `highpoly_1m` | 0.97M tris, 4-CSM + Hi-Z | `1.459 ms` (`cpu 0.691`) | `1.476 ms` (`cpu 1.046`) | `d=4 ind=5 p=5 bg=7` |
+| `highpoly_5m` | 4.97M tris, 4-CSM + Hi-Z | `4.765 ms` (`cpu 0.808`) | `6.540 ms` (`cpu 1.070`) | `d=4 ind=5 p=5 bg=7` |
+| `highpoly_10m` | 9.97M tris, 4-CSM + Hi-Z | `10.344 ms` (`cpu 1.030`) | `12.018 ms` (`cpu 1.270`) | `d=4 ind=5 p=5 bg=7` |
+| `res_4k_4x` | 3840×2160, 4× MSAA | `13.519 ms` (`74.0 FPS`) | `17.802 ms` (`56.2 FPS`) | `SSAO 1.010 / 0.938` |
+| `res_4k_4x_half_ssao` | 3840×2160, opt-in bilateral | `11.295 ms` (`88.5 FPS`) | `17.542 ms` (`57.0 FPS`) | `SSAO+Up 0.547 / 0.505` |
+| `overdraw_1024` | 1 024 света + 4 096 частиц | `3.463 ms` (`cpu 1.310`) | `4.668 ms` (`cpu 1.255`) | `d=4 ind=4 p=5 bg=7` |
+| `overload_cliffs` | 8 сценариев перегрузки + recovery | **`8/8 PASS`** | **`8/8 PASS`** | — |
 
 Подробности и история замеров: [docs/project/STATUS.md](docs/project/STATUS.md) и [docs/project/RELEASE_NOTES_0.1.0-rc2.md](docs/project/RELEASE_NOTES_0.1.0-rc2.md).
 
@@ -223,7 +230,7 @@ $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLow
 - Проверка распакованного архива (`test-archive.ps1` `PassedCases=6`; `test-package.ps1` Headless `17/17`, Vulkan `22/22`, DX12 `22/22` в Unicode+пробелы temp с NTFS Deny-Write ACL): **PASS**.
 
 **Известные ограничения:**
-- `half_res_ssao` остаётся opt-in (`false` по умолчанию): после фикса `mesh.wgsl:342` и cross-bilateral upsample `ssao_diff_gpu` показывает `mae=3.67`, `psnr_db=31.88 dB`, `edge_mae=8.63` (выше порога авто-включения `<= 3.0`).
+- `half_res_ssao` остаётся opt-in (`false` по умолчанию): после фикса целочисленного выравнивания центров пикселей в `ssao.wgsl` и ужесточения `sigma_z` в `ssao_upsample.wgsl` `ssao_diff_gpu` показывает `mae=0.19`, `psnr_db=44.3 dB`, `non_edge_mae=0.08`, `edge_mae=5.08` (`96.6%` пикселей с точным `0` diff, `-46%` времени SSAO на 4K), всё ещё выше порога авто-включения `<= 3.0`.
 - Оконные `p95`/`p99` на Windows в режимах `Immediate`/`Mailbox` определяются ожиданием `acquire_ms` в DWM.
 - `world3d_tick` на `1 000` тел (`1.799 ms`) имеет небольшой overhead `std::thread::scope` для параллельного BVH broadphase; `2k–10k` масштабируются ровно (`1.825 / 4.297 / 6.641 ms`).
 

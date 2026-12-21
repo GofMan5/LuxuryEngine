@@ -2,7 +2,27 @@
 
 Дата актуального обновления: 2026-12-21. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
-## Текущий срез 3D-движка (2026-12-21, Phases 0–5 + AAA Waves 1–9 + Full Review + Render-Pipeline Audit + M8.1–M8.6 + Wave 3 & Wave 4 Scaling + M9.1–M9.3 Sync + `0.1.0-rc2`)
+## Текущий срез 3D-движка (2026-12-21, Post-`0.1.0-rc2` Hardening + Clean `[IDLE]` Wave 4 Matrix)
+
+- **Post-`0.1.0-rc2` Hardening — Deterministic DAG Test, `check-docs` Guard, Security CI, `ssao.wgsl` Fix & Clean `[IDLE]` Matrix (2026-12-21):**
+  - **DAG & Docs & Hygiene:**
+    - [task_graph.rs](../../crates/luxury-core/src/task_graph.rs): `dag_runs_concurrent_readers_in_parallel_and_serializes_writer` переведён с `thread::sleep(12 ms)` на детерминированный `Condvar::wait_timeout_while` rendezvous → **`100/100`** проходов без флейков.
+    - [check-docs.ps1](../../tools/check-docs.ps1): добавлен гард gitignored-ссылок через UTF-8 LF `git check-ignore --stdin` (PS 5.1 AST OK; поймал тестовую ссылку на `dist/`).
+    - CI / Security: обновлены actions в [ci.yml](../../.github/workflows/ci.yml) (`actions/checkout@v7.0.1` Node 24, `dtolnay/rust-toolchain@v1`, `Swatinem/rust-cache@v2.9.3`), добавлены [audit.yml](../../.github/workflows/audit.yml) (`cargo audit --deny warnings` через `taiki-e/install-action@v2.91.5`) и [dependabot.yml](../../.github/dependabot.yml).
+    - Удалены `8` проверенно пустых legacy-каталогов из `crates/` (`luxury-audio`, `luxury-ecs`, `luxury-editor`, `luxury-input`, `luxury-math`, `luxury-physics`, `luxury-scripting`, `luxury-ui`).
+  - **`half_res_ssao` (найден и исправлен корневой баг в [ssao.wgsl](../../crates/luxury-render/src/ssao.wgsl)):**
+    - Причина старых `mae=3.6743, bias=-1.5470, edge_mae=8.6266` — float UV→int усечение в `ssao.wgsl`, где центры half-res пикселей попадали на точные целые границы full-res `depth_texture` и из-за IEEE-754 сдвигались на 1 пиксель. Переход на точные целочисленные координаты (`floor(uv * dim + 1e-3)`) + `sigma_z = max(0.008, z * 0.003)` в [ssao_upsample.wgsl](../../crates/luxury-render/src/ssao_upsample.wgsl) дал:
+      - **Vulkan:** `mae 3.6743 →` **`0.1873`** (`19.6×`), `non_edge_mae 3.5632 →` **`0.0844`**, `bias -1.5470 →` **`+0.0082`**, `psnr_db 31.88 →` **`44.32 dB`**, `max_diff 68 →` **`57`**, `edge_mae 8.6266 →` **`5.0811`** (`96.6%` exact-zero pixels).
+      - **DX12:** `mae 3.6743 →` **`0.1876`**, `non_edge_mae` **`0.0837`**, `bias` **`+0.0089`**, `psnr_db` **`44.31 dB`**, `max_diff` **`58`**, `edge_mae 8.6501 →` **`5.1303`**.
+    - Так как `edge_mae ~5.08 > 3.0`, `half_res_ssao` **остаётся opt-in (`false` по умолчанию)**.
+  - **Чистый `[IDLE]` `stress_bench --tier all` (`nvidia-smi`: `0%` до `38.52 W / 48 °C` и после `111.08 W / 64.9 °C`, `--release`, `RTX 3060`):**
+    - `mat_64 / 256 / 1024`: Vk `1.932 / 1.746 / 1.743 ms` (`cpu 1.605`), DX12 `2.456 / 2.782 / 2.697 ms` (`cpu 1.527–1.694`, `d=4 ind=4 p=5 bg=7`).
+    - `skin_100 / 500 / 1000`: Vk `0.721 / 1.866 / 2.738 ms`, DX12 `0.853 / 2.256 / 2.957 ms` (`d=8 bg=10`).
+    - `dyn_storm_10k / 16k`: Vk `2.933 / 3.394 ms` (`93.0%` culled on `10k`), DX12 `3.953 / 5.453 ms`.
+    - `highpoly_1m / 5m / 10m`: Vk `1.459 / 4.765 / 10.344 ms` (`96.7 FPS`), DX12 `1.476 / 6.540 / 12.018 ms` (`83.2 FPS`).
+    - `res_4k_4x → half_ssao`: Vk `13.519 → 11.295 ms` (`74.0 → 88.5 FPS`, **`SSAO 1.010 → 0.282+0.265 = 0.547 ms`, `-45.8%`**); DX12 `17.802 → 17.542 ms` (`SSAO 0.938 → 0.247+0.258 = 0.505 ms`, **`-46.2%`**).
+    - `overdraw_1024`: Vk `3.463 ms`, DX12 `4.668 ms`. `overload_cliffs`: **`8/8 PASS`** на обоих бэкендах.
+  - **Проверки:** `./tools/build.ps1 -Action verify` (12 крейтов, `fmt`, `clippy -D warnings`, `headless`) **PASS**; `run-3d-suite.ps1 -Backend both -NoVideo -IncludeExtraGpuSuites` **PASS**; `luxury-render --lib -- --ignored` **`12/12` PASS** (Vk `10.28s`, DX12 `12.43s`); `ssao_diff_gpu` **PASS**; `openworld_gpu` **PASS** (Vk `0.45s`, DX12 `1.14s`); `./tools/check-docs.ps1` **PASS** (`22` md, `926` links, `7` json); `CAPTURES_EXISTS=False`, `LINGERING_ENGINE_PIDS=0`. `target/` = **`8.797 GiB`** (`9 445 996 213` B).
 
 - **Волна 4 — `World3D` Dense/SoA & Cached `DynamicBvh` (`10k` тел), Bindless Material Table (`mat_1024`), Cross-Bilateral `half_res_ssao` + Fix `mesh.wgsl:342`, M9 Sync & `0.1.0-rc2` (2026-12-21):**
   - **1. `world3d_tick` (`<= 10 000` тел) & `parallel_map_into` (0 новых зависимостей, 0 `unsafe`):**

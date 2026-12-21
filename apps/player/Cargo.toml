@@ -14,8 +14,8 @@ luxury-mcp = { path = "../../crates/luxury-mcp" }
 luxury-net = { path = "../../crates/luxury-net" }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
 pollster = "=0.4.0"
-serde = { version = "=1.0.229", default-features = false, features = ["derive", "std"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde = { version = "=1.0.230", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 kira = { version = "=0.12.6", default-features = false, features = ["cpal"] }
 skrifa = { version = "=0.42.1", default-features = false, features = ["std"] }
 epaint_default_fonts = "=0.35.0"

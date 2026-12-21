@@ -34,5 +34,9 @@ jobs:
         with:
           tool: cargo-audit
 
+      # Strictly deny all vulnerabilities and any new yanked/unmaintained warnings.
+      # Narrow exception: RUSTSEC-2026-0543 (chrono 0.4.45 unmaintained) has no fixed
+      # release and is pulled transitively by rmcp 3.11.0 / schemars 1.2.3.
+      # Re-evaluate and remove this exception when upgrading rmcp or schemars.
       - name: Audit Cargo.lock against RustSec Advisory Database
-        run: cargo audit --deny warnings
+        run: cargo audit --deny warnings --ignore RUSTSEC-2026-0543

@@ -13,7 +13,7 @@
 
 ## Прямые внешние зависимости workspace (20 крейтов, офлайн `cargo metadata`)
 
-Проверено 2026-12-20 через `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1` по [Cargo.lock](../../Cargo.lock) (`0` git / не-`crates.io` источников, `0` отсутствующих полей `license`).
+Проверено 2026-12-22 через `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1` по [Cargo.lock](../../Cargo.lock) (`0` git / не-`crates.io` источников, `0` отсутствующих полей `license`; `serde` `1.0.229 → 1.0.230`, `serde_json` `1.0.154 → 1.0.157`, `pin-project-lite` `0.2.18 → 0.2.19` для закрытия `RUSTSEC-2026-0649/0650/0659` и yanked-предупреждений).
 
 | Крейт | Версия | SPDX-лицензия |
 |---|---|---|
@@ -29,8 +29,8 @@
 | `kira` | `0.12.6` | `MIT OR Apache-2.0` |
 | `pollster` | `0.4.0` | `Apache-2.0/MIT` |
 | `rmcp` | `3.11.0` | `Apache-2.0` |
-| `serde` | `1.0.229` | `MIT OR Apache-2.0` |
-| `serde_json` | `1.0.154` | `MIT OR Apache-2.0` |
+| `serde` | `1.0.230` | `MIT OR Apache-2.0` |
+| `serde_json` | `1.0.157` | `MIT OR Apache-2.0` |
 | `sha2` | `0.11.1` | `MIT OR Apache-2.0` |
 | `skrifa` | `0.42.1` | `MIT OR Apache-2.0` |
 | `tokio` | `1.54.1` | `MIT` |

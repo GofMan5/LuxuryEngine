@@ -8,8 +8,8 @@ publish.workspace = true
 [dependencies]
 luxury-scene = { path = "../luxury-scene" }
 rmcp = { version = "=3.11.0", default-features = false, features = ["server", "transport-io"] }
-serde = { version = "=1.0.229", default-features = false, features = ["derive", "std"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde = { version = "=1.0.230", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "io-util", "sync"] }
 uuid = { version = "=1.23.1", default-features = false, features = ["std", "serde", "v4"] }
 

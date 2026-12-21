@@ -13,7 +13,7 @@ luxury-render = { path = "../luxury-render" }
 luxury-scene = { path = "../luxury-scene" }
 
 [dev-dependencies]
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true

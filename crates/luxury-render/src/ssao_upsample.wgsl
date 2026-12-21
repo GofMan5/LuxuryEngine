@@ -45,7 +45,7 @@ struct VertexOut {
     let cw2 = lighting.inv_view_projection[2].w;
     let cw3 = lighting.inv_view_projection[3].w;
     let z_center = 1.0 / max(abs(cw2 * d_center + cw3), 1e-6);
-    let sigma_z = max(0.08, z_center * 0.03);
+    let sigma_z = max(0.008, z_center * 0.003);
     let inv_two_sigma_z = 0.5 / (sigma_z * sigma_z);
 
     let half_f = in.uv * vec2<f32>(half_dim) - vec2<f32>(0.5);

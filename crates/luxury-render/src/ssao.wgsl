@@ -28,12 +28,13 @@ struct VertexOut {
     return out;
 }
 
-fn world_pos_from_uv(uv: vec2<f32>, dim: vec2<i32>) -> vec4<f32> {
-    let coord = clamp(vec2<i32>(uv * vec2<f32>(dim)), vec2<i32>(0), dim - vec2<i32>(1));
-    let d = textureLoad(depth_texture, coord, 0);
+fn world_pos_from_coord(coord: vec2<i32>, dim: vec2<i32>, texel: vec2<f32>) -> vec4<f32> {
+    let c = clamp(coord, vec2<i32>(0), dim - vec2<i32>(1));
+    let d = textureLoad(depth_texture, c, 0);
     if d >= 0.99999 {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
+    let uv = (vec2<f32>(c) + vec2<f32>(0.5)) * texel;
     let ndc = vec3<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, d);
     let wp = lighting.inv_view_projection * vec4<f32>(ndc, 1.0);
     return vec4<f32>(wp.xyz / wp.w, 1.0);
@@ -41,13 +42,22 @@ fn world_pos_from_uv(uv: vec2<f32>, dim: vec2<i32>) -> vec4<f32> {
 
 @fragment fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     let dim = vec2<i32>(textureDimensions(depth_texture));
-    let center = world_pos_from_uv(in.uv, dim);
+    let texel = 1.0 / max(vec2<f32>(dim), vec2<f32>(1.0));
+    // Add a tiny epsilon before floor so half-res texel centers that land on exact
+    // full-res integer boundaries never truncate to the previous pixel via f32 error.
+    let center_coord = clamp(
+        vec2<i32>(floor(in.uv * vec2<f32>(dim) + vec2<f32>(1e-3))),
+        vec2<i32>(0),
+        dim - vec2<i32>(1),
+    );
+    let center_uv = (vec2<f32>(center_coord) + vec2<f32>(0.5)) * texel;
+    let center = world_pos_from_coord(center_coord, dim, texel);
     if center.w < 0.5 {
         return vec4<f32>(1.0, 1.0, 1.0, 1.0);
     }
-    let texel = 1.0 / max(vec2<f32>(dim), vec2<f32>(1.0));
-    let px = world_pos_from_uv(in.uv + vec2<f32>(texel.x, 0.0), dim);
-    let py = world_pos_from_uv(in.uv + vec2<f32>(0.0, texel.y), dim);
+
+    let px = world_pos_from_coord(center_coord + vec2<i32>(1, 0), dim, texel);
+    let py = world_pos_from_coord(center_coord + vec2<i32>(0, 1), dim, texel);
     var n = normalize(lighting.camera_position.xyz - center.xyz);
     if px.w > 0.5 && py.w > 0.5 {
         let cross_n = cross(px.xyz - center.xyz, center.xyz - py.xyz);
@@ -59,8 +69,8 @@ fn world_pos_from_uv(uv: vec2<f32>, dim: vec2<i32>) -> vec4<f32> {
         }
     }
 
-    // Key jitter hash to full-res depth pixel coordinates so half-res AO aligns with full-res.
-    let hash_px = floor(in.uv * vec2<f32>(dim));
+    // Key jitter hash to exact full-res integer pixel coordinates.
+    let hash_px = vec2<f32>(center_coord);
     let hash = fract(sin(dot(hash_px, vec2<f32>(12.9898, 78.233))) * 43758.5453);
     let base_angle = hash * 6.2831853;
     let cam_dist = length(lighting.camera_position.xyz - center.xyz);
@@ -72,9 +82,10 @@ fn world_pos_from_uv(uv: vec2<f32>, dim: vec2<i32>) -> vec4<f32> {
         let ang = base_angle + fi * 2.3999632; // golden angle
         let frac = (fi + 0.5) / 8.0;
         let offset = vec2<f32>(cos(ang), sin(ang)) * (screen_radius * frac) * texel;
-        let sample_uv = in.uv + offset;
+        let sample_uv = center_uv + offset;
         if sample_uv.x >= 0.0 && sample_uv.x <= 1.0 && sample_uv.y >= 0.0 && sample_uv.y <= 1.0 {
-            let sp = world_pos_from_uv(sample_uv, dim);
+            let sc = clamp(vec2<i32>(floor(sample_uv * vec2<f32>(dim))), vec2<i32>(0), dim - vec2<i32>(1));
+            let sp = world_pos_from_coord(sc, dim, texel);
             if sp.w > 0.5 {
                 let diff = sp.xyz - center.xyz;
                 let dist_sq = dot(diff, diff);
@@ -104,7 +115,8 @@ fn world_pos_from_uv(uv: vec2<f32>, dim: vec2<i32>) -> vec4<f32> {
                     let ndc = clip.xyz / clip.w;
                     let suv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
                     if suv.x >= 0.0 && suv.x <= 1.0 && suv.y >= 0.0 && suv.y <= 1.0 {
-                        let blocker = world_pos_from_uv(suv, dim);
+                        let bc = clamp(vec2<i32>(floor(suv * vec2<f32>(dim))), vec2<i32>(0), dim - vec2<i32>(1));
+                        let blocker = world_pos_from_coord(bc, dim, texel);
                         if blocker.w > 0.5 {
                             let ray_dist = length(sample_world - lighting.camera_position.xyz);
                             let blocker_dist = length(blocker.xyz - lighting.camera_position.xyz);

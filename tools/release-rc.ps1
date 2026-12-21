@@ -84,9 +84,9 @@ $sourceVcs = 'NO_GIT'
 if (Test-Path -LiteralPath (Join-Path $root '.git')) {
     $gitExe = Get-Command git -ErrorAction SilentlyContinue
     if ($gitExe) {
-        $rev = (& $gitExe.Source -C $root rev-parse HEAD 2>$null | Select-Object -First 1)
-        if ($LASTEXITCODE -eq 0 -and $rev) {
-            $sourceVcs = $rev.Trim()
+        $rev = @(& $gitExe.Source -C $root rev-parse HEAD 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $rev.Count -gt 0 -and $rev[0]) {
+            $sourceVcs = ([string]$rev[0]).Trim()
         }
     }
 }

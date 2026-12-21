@@ -1,8 +1,27 @@
 # Статус LuxuryEngine
 
-Дата актуального обновления: 2026-12-21. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
+Дата актуального обновления: 2026-12-22. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
-## Текущий срез 3D-движка (2026-12-21, Post-`0.1.0-rc2` Hardening + Clean `[IDLE]` Wave 4 Matrix)
+## Текущий срез 3D-движка (2026-12-22, `0.1.0-rc3`: CVE Fixes + Early-Z Occluder Sort Fix)
+
+- **`0.1.0-rc3` — Закрытие 3 CVE в `serde_json`, снятие yanked, фикс `1.5×–2.4×` early-Z регрессии в `SceneMain` и `release-rc.ps1` Git SHA (2026-12-22):**
+  - **Безопасность зависимостей (`Cargo.lock` diff строго `5` пакетов, `10 insertions / 10 deletions`, `sha256: d5b1b77ff30ab6d56aa5ccf3bb1bbb18f18b5d105025ed8362ac526eabc03150`):**
+    - `serde_json = "=1.0.154" → "=1.0.157"` (закрыты `RUSTSEC-2026-0650`, `RUSTSEC-2026-0659`, `RUSTSEC-2026-0649`);
+    - `serde` / `serde_core` / `serde_derive = "=1.0.229" → "=1.0.230"` и `pin-project-lite 0.2.18 → 0.2.19` (сняты yanked-предупреждения);
+    - [THIRD_PARTY_NOTICES.md](../architecture/THIRD_PARTY_NOTICES.md) актуализирован по `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc` (`20` прямых / `205` внешних крейтов);
+    - [audit.yml](../../.github/workflows/audit.yml): `cargo audit --deny warnings --ignore RUSTSEC-2026-0543` (узкое исключение только для unfixable транзитивного `chrono 0.4.45` через `rmcp 3.11.0` / `schemars 1.2.3`).
+  - **Корневой фикс `1.5×–2.4×` регрессии early-Z в `SceneMain`:**
+    - В `cache/resources.rs` и `cache/bindless.rs` булев `is_occluder = ex * ey * ez >= 2.0 || max_dim >= 3.0` помечал все `4 964` малых кубика (`vol=7.13 m³`) наравне со стенами-окклюдерами (`9×5×0.8`, `vol=36 m³`, `max_face=45 m²`), из-за чего `geometry_id 10..13 < 900` рисовались **раньше** стен.
+    - Вынесен общий 3-уровневый хелпер `passes::occluder_sort_rank` в [cache/passes.rs](../../crates/luxury-render/src/cache/passes.rs) (убрано дублирование между `resources.rs` и `bindless.rs`, добавлен unit-тест `occluder_sort_rank_orders_walls_before_small_boxes`). Добавлен флаг `--no-bindless` в `stress_bench/main.rs`.
+    - **A/B замер (`RTX 3060`, `--release`, фон `34–56% / 21–30 W` → нагрузка `99% P0 1980 MHz / 98.5–99.9 W`):**
+      - `tier3_5k_720p`: Vk **`2.394 → 1.603 ms`** (`Group 1: 1.557 ms`, `Main 1.654 → 0.860`), DX12 **`3.748 → 1.900 ms`** (`Group 1: 1.851 ms`, `-49%`);
+      - `tier3_5k_1080p`: Vk **`4.450 → 2.316 ms`** (`-48%`), DX12 **`6.427 → 3.130 ms`** (`Group 1: 3.030 ms`, `-51%`);
+      - `tier4_10k_720p`: Vk **`3.373 → 2.164 ms`** (`-36%`), DX12 **`5.683 → 2.933 ms`** (`Group 1: 2.764 ms`, `-48%`);
+      - `dyn_storm_16k`: Vk **`3.205 → 2.173 ms`** (`-32%`), DX12 **`4.970 → 2.734 ms`** (`-45%`);
+      - `res_4k_4x`: Vk **`13.271 → 6.632 ms`** (`Group 1: 6.509 ms`, `153.6 FPS`, `Main 10.850 → 4.206`), DX12 **`21.005 → 8.688 ms`** (`Group 1: 8.438 ms`, `118.5 FPS`, `-59%`);
+      - `res_4k_4x_half_ssao`: Vk **`6.355 ms`** (`157.4 FPS`), DX12 **`8.408 ms`** (`118.9 FPS`); `highpoly_10m` Vk: **`9.589 ms`** (`104.3 FPS`); `mat_64/256/1024` Vk: `1.984 / 1.964 / 1.932 ms` (`bindless` vs `Group 1` в пределах `0.1–3%` по GPU-времени).
+  - **[release-rc.ps1](../../tools/release-rc.ps1):** записывает реальный SHA коммита из `git rev-parse HEAD` в `build-manifest.json` при наличии `.git`. Подготовлены [RELEASE_NOTES_0.1.0-rc3.md](RELEASE_NOTES_0.1.0-rc3.md) и обновлён [CHANGELOG.md](../../CHANGELOG.md).
+  - **Проверки:** `./tools/build.ps1 -Action verify` (12 крейтов, `fmt --check`, `clippy -D warnings`, `headless`) **PASS**; `run-3d-suite.ps1 -Backend both -NoVideo -IncludeExtraGpuSuites` **PASS**; `luxury-render --lib -- --ignored` **`12/12` PASS** (Vk `10.99s`, DX12 `13.28s`); `ssao_diff_gpu` **PASS** (Vk `0.51s`, DX12 `1.11s`); `openworld_gpu` (`-p luxury-player`) **PASS** (Vk `1.06s`, DX12 `1.77s`); `CAPTURES_EXISTS=False`, `LINGERING_ENGINE_PIDS=0`. `target/` = **`10.702 GiB`** (`11 491 089 203` B, warning `8 GiB` / stop `12 GiB`).
 
 - **Post-`0.1.0-rc2` Hardening — Deterministic DAG Test, `check-docs` Guard, Security CI, `ssao.wgsl` Fix & Clean `[IDLE]` Matrix (2026-12-21):**
   - **DAG & Docs & Hygiene:**

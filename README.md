@@ -10,8 +10,9 @@
 ![Platform Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078d4)
 ![Backends Vulkan | DX12](https://img.shields.io/badge/backends-Vulkan%20%7C%20DX12-6e40c9)
 [![CI](https://github.com/GofMan5/LuxuryEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/GofMan5/LuxuryEngine/actions/workflows/ci.yml)
+[![Security Audit](https://github.com/GofMan5/LuxuryEngine/actions/workflows/audit.yml/badge.svg)](https://github.com/GofMan5/LuxuryEngine/actions/workflows/audit.yml)
 ![License MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
-![Release 0.1.0-rc2](https://img.shields.io/badge/release-0.1.0--rc2-orange)
+![Release 0.1.0-rc3](https://img.shields.io/badge/release-0.1.0--rc3-orange)
 
 **English** | [Русский](README.ru.md)
 
@@ -21,7 +22,7 @@ LuxuryEngine targets a clear 1.0 goal: **an external team can build, edit, packa
 
 **Explicit non-goals for 1.0:** Not an Unreal Engine feature clone, no C++ core, no custom RHI/allocator/async executor, no plugin ABI, and no Linux/mobile/web/console release gates. The existing 2D foundation is preserved as non-gating post-1.0 scope ([ADR-023](docs/architecture/ADR.md)).
 
-> **Status:** `0.1.0-rc2` (unsigned pre-1.0 release candidate, `publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
+> **Status:** `0.1.0-rc3` (unsigned pre-1.0 release candidate, `publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Supersedes `0.1.0-rc2` (`serde_json` CVEs patched, early-Z occluder sorting fixed).
 
 ---
 
@@ -126,26 +127,26 @@ All measurements are taken directly on a local **NVIDIA GeForce RTX 3060** (12 h
 |---|---|---:|---:|---|
 | `tier1_50` | 50 inst, 4 lights | `0.440 ms` (`cpu 0.551`) | `0.480 ms` (`cpu 0.839`) | `d=8 ind=5 p=7 bg=15` |
 | `tier2_1k` | 1 000 inst, 128 lights | `1.157 ms` (`cpu 0.749`) | `1.644 ms` (`cpu 1.506`) | `d=24 ind=5 p=7 bg=19` |
-| `tier3_5k_720p` | 5 000 inst, 512 lights, ultra | `2.170 ms` (`cpu 1.151`) | `3.172 ms` (`cpu 2.872`) | `d=24 ind=5 p=7 bg=19` |
-| `tier3_5k_1080p` | 1920×1080, 5 000 inst, 512 lights | `3.921 ms` (`cpu 1.205`) | `6.995 ms` (`cpu 4.212`) | `d=24 ind=5 p=7 bg=19` |
-| `tier4_10k_720p` | 10 000 inst, 1 024 lights, ultra | `3.442 ms` (`cpu 1.825`) | `5.058 ms` (`cpu 2.819`) | `d=24 ind=5 p=7 bg=19` |
-| `mat_64` | 5 000 inst, 64 PBR mats | `1.932 ms` (`cpu 1.698`) | `2.456 ms` (`cpu 1.654`) | `d=4 ind=4 p=5 bg=7` |
-| `mat_256` | 5 000 inst, 256 PBR mats | `1.746 ms` (`cpu 1.733`) | `2.782 ms` (`cpu 1.527`) | `d=4 ind=4 p=5 bg=7` |
-| `mat_1024` | 5 000 inst, 1 024 PBR mats | `1.743 ms` (`cpu 1.605`) | `2.697 ms` (`cpu 1.694`) | `d=4 ind=4 p=5 bg=7` |
+| `tier3_5k_720p` | 5 000 inst, 512 lights, ultra | `1.603 ms` (`cpu 1.504`) | `1.900 ms` (`cpu 2.593`) | `d=24 ind=5 p=7 bg=19` |
+| `tier3_5k_1080p` | 1920×1080, 5 000 inst, 512 lights | `2.316 ms` (`cpu 1.515`) | `3.130 ms` (`cpu 3.387`) | `d=24 ind=5 p=7 bg=19` |
+| `tier4_10k_720p` | 10 000 inst, 1 024 lights, ultra | `2.164 ms` (`cpu 1.778`) | `2.933 ms` (`cpu 2.999`) | `d=24 ind=5 p=7 bg=19` |
+| `mat_64` | 5 000 inst, 64 PBR mats | `1.984 ms` (`cpu 1.571`) | `2.456 ms` (`cpu 1.654`) | `d=4 ind=4 p=5 bg=7` |
+| `mat_256` | 5 000 inst, 256 PBR mats | `1.964 ms` (`cpu 1.404`) | `2.767 ms` (`cpu 2.674`) | `d=4 ind=4 p=5 bg=7` |
+| `mat_1024` | 5 000 inst, 1 024 PBR mats | `1.932 ms` (`cpu 1.606`) | `2.697 ms` (`cpu 1.694`) | `d=4 ind=4 p=5 bg=7` |
 | `skin_100` | 100×64 bones, 51.2k tris | `0.721 ms` (`cpu 0.766`) | `0.853 ms` (`cpu 0.717`) | `d=8 bg=10` |
 | `skin_500` | 500×64 bones, 256k tris | `1.866 ms` (`cpu 1.302`) | `2.256 ms` (`cpu 1.021`) | `d=8 bg=10` |
 | `skin_1000` | 1 000×64 bones, 512k tris | `2.738 ms` (`cpu 1.970`) | `2.957 ms` (`cpu 1.723`) | `d=8 bg=10` |
-| `dyn_storm_10k` | 10 000 moving objects | `2.933 ms` (`cpu 1.707`) | `3.953 ms` (`cpu 1.924`) | `d=4 ind=5 p=5 bg=7` |
-| `dyn_storm_16k` | 16 384 moving objects | `3.394 ms` (`cpu 2.264`) | `5.453 ms` (`cpu 2.422`) | `d=4 ind=5 p=5 bg=7` |
+| `dyn_storm_10k` | 10 000 moving objects | `2.137 ms` (`cpu 1.673`) | `3.953 ms` (`cpu 1.924`) | `d=4 ind=5 p=5 bg=7` |
+| `dyn_storm_16k` | 16 384 moving objects | `2.173 ms` (`cpu 2.321`) | `2.734 ms` (`cpu 2.799`) | `d=4 ind=5 p=5 bg=7` |
 | `highpoly_1m` | 0.97M tris, 4-CSM + Hi-Z | `1.459 ms` (`cpu 0.691`) | `1.476 ms` (`cpu 1.046`) | `d=4 ind=5 p=5 bg=7` |
 | `highpoly_5m` | 4.97M tris, 4-CSM + Hi-Z | `4.765 ms` (`cpu 0.808`) | `6.540 ms` (`cpu 1.070`) | `d=4 ind=5 p=5 bg=7` |
-| `highpoly_10m` | 9.97M tris, 4-CSM + Hi-Z | `10.344 ms` (`cpu 1.030`) | `12.018 ms` (`cpu 1.270`) | `d=4 ind=5 p=5 bg=7` |
-| `res_4k_4x` | 3840×2160, 4× MSAA | `13.519 ms` (`74.0 FPS`) | `17.802 ms` (`56.2 FPS`) | `SSAO 1.010 / 0.938` |
-| `res_4k_4x_half_ssao` | 3840×2160, opt-in bilateral | `11.295 ms` (`88.5 FPS`) | `17.542 ms` (`57.0 FPS`) | `SSAO+Up 0.547 / 0.505` |
-| `overdraw_1024` | 1 024 lights + 4 096 particles | `3.463 ms` (`cpu 1.310`) | `4.668 ms` (`cpu 1.255`) | `d=4 ind=4 p=5 bg=7` |
+| `highpoly_10m` | 9.97M tris, 4-CSM + Hi-Z | `9.589 ms` (`104.3 FPS`) | `12.018 ms` (`cpu 1.270`) | `d=4 ind=5 p=5 bg=7` |
+| `res_4k_4x` | 3840×2160, 4× MSAA | `6.632 ms` (`150.8 FPS`, `Group 1: 6.509`) | `8.688 ms` (`115.1 FPS`, `Group 1: 8.438`) | `SSAO 1.210 / 1.005` |
+| `res_4k_4x_half_ssao` | 3840×2160, opt-in bilateral | `6.355 ms` (`157.4 FPS`) | `8.408 ms` (`118.9 FPS`) | `SSAO+Up 0.761 / 0.503` |
+| `overdraw_1024` | 1 024 lights + 4 096 particles | `3.615 ms` (`276.6 FPS`) | `4.668 ms` (`cpu 1.255`) | `d=4 ind=4 p=5 bg=7` |
 | `overload_cliffs` | 8 overload + recovery checks | **`8/8 PASS`** | **`8/8 PASS`** | — |
 
-Full raw measurements and methodology: [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc2.md](docs/project/RELEASE_NOTES_0.1.0-rc2.md).
+Full raw measurements and methodology: [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc3.md](docs/project/RELEASE_NOTES_0.1.0-rc3.md).
 
 ---
 
@@ -195,9 +196,9 @@ cargo run --release --offline --locked -p luxury-runtime --example cpu_scaling
 **Release candidate bundle (stored in `dist/`, not committed to Git):**
 
 ```powershell
-./tools/release-rc.ps1 -Label 0.1.0-rc2
+./tools/release-rc.ps1 -Label 0.1.0-rc3
 $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLowerInvariant()
-./tools/test-archive.ps1 -ArchivePath ./dist/LuxuryEngine-0.1.0-rc2-windows-x64/LuxuryEngine-0.1.0-rc2-windows-x64.zip -ExpectedLockSha256 $lockSha -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -Backend vulkan
+./tools/test-archive.ps1 -ArchivePath ./dist/LuxuryEngine-0.1.0-rc3-windows-x64/LuxuryEngine-0.1.0-rc3-windows-x64.zip -ExpectedLockSha256 $lockSha -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -Backend vulkan
 ./tools/test-package.ps1 -PackageDirectory <extracted-dir> -Backend vulkan -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -NoAudio
 ```
 
@@ -224,10 +225,10 @@ $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLow
 
 ## Status, Known Limits & Roadmap
 
-**Verified locally on `0.1.0-rc2`:**
+**Verified locally on `0.1.0-rc3`:**
 - `./tools/build.ps1 -Action verify` (12 crates, `fmt`, `clippy -D warnings`, tests, `luxury-headless`): **PASS**.
 - `run-3d-suite.ps1 -Backend both -NoVideo -IncludeExtraGpuSuites`, `luxury-render` (`12/12`), `ssao_diff_gpu`, `openworld_gpu`: **PASS** on Vulkan and DX12.
-- Extracted archive matrix (`test-archive.ps1` `PassedCases=6`; `test-package.ps1` Headless `17/17`, Vulkan `22/22`, DX12 `22/22` in relocated Unicode+spaces temp dirs with NTFS Deny-Write ACL tests): **PASS**.
+- `cargo-audit` Security CI: `serde_json` CVEs (`RUSTSEC-2026-0650/0659/0649`) patched (`=1.0.157`), yanked `serde`/`pin-project-lite` bumped; narrow exception for unfixable transitive `chrono 0.4.45` (`RUSTSEC-2026-0543`).
 
 **Known limits:**
 - `half_res_ssao` remains opt-in (`false` by default): after fixing integer texel-center alignment in `ssao.wgsl` and tightening `sigma_z` in `ssao_upsample.wgsl`, `ssao_diff_gpu` reports `mae=0.19`, `psnr_db=44.3 dB`, `non_edge_mae=0.08`, `edge_mae=5.08` (`96.6%` exact-zero pixels, `-46%` SSAO time at 4K), still above the `<= 3.0` auto-enable threshold.
@@ -235,7 +236,6 @@ $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLow
 - `world3d_tick` at `1 000` bodies (`1.799 ms`) pays small `std::thread::scope` overhead for parallel BVH broadphase; `2k–10k` bodies scale cleanly (`1.825 / 4.297 / 6.641 ms`).
 
 **Open external gates before 1.0:**
-- Online CVE scan (`cargo-audit` / `cargo-deny`).
 - Code signing certificate and publisher license approval.
 - Manual 15/30-minute interactive session (keyboard/mouse, live audio, Windows screen reader).
 - Clean external Windows x64 machine validation.

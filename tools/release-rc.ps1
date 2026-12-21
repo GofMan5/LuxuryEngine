@@ -80,6 +80,16 @@ $rustcVer = (& rustc --version | Select-Object -First 1).Trim()
 $cargoVer = (& cargo --version | Select-Object -First 1).Trim()
 $buildUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
 $lockHash = (Get-FileHash -LiteralPath $lockfile -Algorithm SHA256).Hash.ToLowerInvariant()
+$sourceVcs = 'NO_GIT'
+if (Test-Path -LiteralPath (Join-Path $root '.git')) {
+    $gitExe = Get-Command git -ErrorAction SilentlyContinue
+    if ($gitExe) {
+        $rev = (& $gitExe.Source -C $root rev-parse HEAD 2>$null | Select-Object -First 1)
+        if ($LASTEXITCODE -eq 0 -and $rev) {
+            $sourceVcs = $rev.Trim()
+        }
+    }
+}
 
 $binEntries = @()
 foreach ($exe in @('luxury-player.exe', 'luxury-editor.exe', 'luxury-server.exe')) {
@@ -103,7 +113,7 @@ $buildManifest = [ordered]@{
     version = $workspaceVersion
     target = 'x86_64-pc-windows-msvc'
     profile = 'release'
-    source_vcs = 'NO_GIT'
+    source_vcs = $sourceVcs
     build_utc = $buildUtc
     rustc_version = $rustcVer
     cargo_version = $cargoVer

@@ -1,21 +1,34 @@
 # Changelog
 
-All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc2.md](docs/project/RELEASE_NOTES_0.1.0-rc2.md). Release candidates are unsigned pre-1.0 builds (`source_vcs: NO_GIT` prior to Git initialization).
+All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc3.md](docs/project/RELEASE_NOTES_0.1.0-rc3.md). Release candidates are unsigned pre-1.0 builds.
 
 ## [Unreleased]
 
+## [0.1.0-rc3] — 2026-12-22
+
+Supersedes `v0.1.0-rc2` with security patches for `serde_json`, un-yanked `serde`/`pin-project-lite`, and a `1.5x–2.4x` early-Z fix in `SceneMain`.
+
+### Security
+- **Patched 3 RustSec CVEs in `serde_json` (`=1.0.154 -> =1.0.157`):** closed `RUSTSEC-2026-0650`, `RUSTSEC-2026-0659`, and `RUSTSEC-2026-0649`.
+- **Un-yanked dependencies:** bumped `serde` / `serde_core` / `serde_derive` (`=1.0.229 -> =1.0.230`) and `pin-project-lite` (`0.2.18 -> 0.2.19`), targeted 5-package `Cargo.lock` diff.
+- Updated `docs/architecture/THIRD_PARTY_NOTICES.md` from offline `cargo metadata` (`20` direct / `205` external crates).
+- Narrowed `.github/workflows/audit.yml` to `cargo audit --deny warnings --ignore RUSTSEC-2026-0543` (unfixable transitive `chrono 0.4.45` via `rmcp 3.11.0` / `schemars 1.2.3`).
+
 ### Fixed
+- **Early-Z occluder sorting regression (`1.5x–2.4x` in `SceneMain`):** replaced the broken boolean `is_occluder = vol >= 2.0 || max_dim >= 3.0` (which treated all `4 964` small boxes at `7.13 m³` as occluders and drew them before the `16` real walls at `geometry_id = 900`) with shared 3-tier `passes::occluder_sort_rank` (`cache/passes.rs`, `cache/resources.rs`, `cache/bindless.rs`, unit test `occluder_sort_rank_orders_walls_before_small_boxes`). `res_4k_4x`: Vk `13.271 -> 6.632 ms` (`Group 1: 6.509 ms`, `153.6 FPS`), DX12 `21.005 -> 8.688 ms` (`Group 1: 8.438 ms`, `118.5 FPS`); `tier3_5k_720p`: Vk `2.394 -> 1.603 ms`, DX12 `3.748 -> 1.900 ms`; `tier3_5k_1080p`: Vk `4.450 -> 2.316 ms`, DX12 `6.427 -> 3.130 ms`; `tier4_10k_720p`: Vk `3.373 -> 2.164 ms`, DX12 `5.683 -> 2.933 ms`; `dyn_storm_16k`: Vk `3.205 -> 2.173 ms`, DX12 `4.970 -> 2.734 ms`.
 - **`ssao.wgsl` half-res integer alignment & `ssao_upsample.wgsl` sigma tuning:** fixed IEEE-754 boundary truncation where half-res texel centers landed on exact integer boundaries of the full-res depth texture (shifting normals, hash, and center samples by 1 pixel), and tightened `sigma_z` from `max(0.08, z * 0.03)` to `max(0.008, z * 0.003)`. In `ssao_diff_gpu`: `mae` `3.6743 -> 0.1873` (`19.6x`), `non_edge_mae` `3.5632 -> 0.0844`, `bias` `-1.5470 -> +0.0082`, `psnr_db` `31.88 -> 44.32 dB`, `edge_mae` `8.6266 -> 5.0811` (`96.6%` exact-zero pixels); `half_res_ssao` remains opt-in (`false`).
 - **`task_graph::dag_runs_concurrent_readers_in_parallel_and_serializes_writer`:** replaced flaky `thread::sleep` synchronization with a deterministic timeout-guarded `Condvar` rendezvous (`100/100` passing iterations).
 
 ### Added
+- **`stress_bench --no-bindless` flag** (`crates/luxury-render/examples/stress_bench/main.rs`) for reproducible A/B testing between bindless and classic `Group 1` paths.
 - **GitHub Security CI & Dependabot:** added `.github/workflows/audit.yml` (`cargo audit --deny warnings` via checksum-verified `taiki-e/install-action@v2.91.5`) and `.github/dependabot.yml` (weekly `cargo` and `github-actions` updates).
 - **`tools/check-docs.ps1` gitignored-link guard:** rejects local Markdown links targeting paths matched by `git check-ignore` (UTF-8 LF stdin via `ProcessStartInfo`, PS 5.1 compatible) when inside a Git checkout.
 
 ### Changed
+- `tools/release-rc.ps1` now records the real `git rev-parse HEAD` commit SHA in `build-manifest.json` when inside a Git checkout (fallback: `NO_GIT`).
 - Upgraded `.github/workflows/ci.yml` actions to `actions/checkout@v7.0.1` (Node.js 24 native), `dtolnay/rust-toolchain@v1`, and `Swatinem/rust-cache@v2.9.3`.
 - Removed 8 verified-empty legacy directories under `crates/` (`luxury-audio`, `luxury-ecs`, `luxury-editor`, `luxury-input`, `luxury-math`, `luxury-physics`, `luxury-scripting`, `luxury-ui`).
-- Captured clean `[IDLE]` (`nvidia-smi: 0%` before and after) Wave 4 GPU matrix on RTX 3060 (`mat_1024`: `1.743 / 2.697 ms`, `skin_1000`: `2.738 / 2.957 ms`, `res_4k_4x -> half_ssao`: `13.519 -> 11.295 ms` Vk / `17.802 -> 17.542 ms` DX12, `-45.8% / -46.2%` SSAO).
+- Captured clean `[IDLE]` (`nvidia-smi: 0%` before and after) Wave 4 GPU matrix on RTX 3060 (`mat_1024`: `1.743 / 2.697 ms`, `skin_1000`: `2.738 / 2.957 ms`, `res_4k_4x -> half_ssao`: `13.519 -> 11.295 ms` Vk / `17.802 -> 17.542 ms` DX12 prior to the early-Z fix).
 
 ## [0.1.0-rc2] — 2026-12-21
 

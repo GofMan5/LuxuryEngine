@@ -1,0 +1,16 @@
+# Normalize line endings across contributors and CI
+* text=auto eol=lf
+
+# Windows PowerShell scripts (compatible with Windows PowerShell 5.1)
+*.ps1 text eol=crlf
+
+# Binary assets and archives
+*.png binary
+*.wav binary
+*.glb binary
+*.bin binary
+*.ico binary
+*.zip binary
+*.pdb binary
+*.avi binary
+*.mp4 binary

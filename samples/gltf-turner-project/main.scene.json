@@ -1,0 +1,54 @@
+{
+  "schema_version": 6,
+  "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "name": "Turner3D",
+  "entities": [],
+  "gameplay": null,
+  "scene3d": {
+    "bodies": [
+      {
+        "id": "7a8c9d0e-1f2a-4b73-c4d5-e6f7a8b90932",
+        "name": "Player",
+        "half_extents": [0.5, 1.0, 0.5],
+        "center": [0.0, 1.0, 0.0],
+        "dynamic": true
+      },
+      {
+        "id": "8b9d0e1f-2a3b-4c84-d5e6-f7a8b9c0a436",
+        "name": "Floor",
+        "half_extents": [50.0, 0.5, 50.0],
+        "center": [0.0, -0.5, 0.0],
+        "dynamic": false
+      },
+      {
+        "id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "name": "Sign",
+        "half_extents": [0.5, 0.5, 0.5],
+        "center": [-4.0, 1.0, 0.0],
+        "dynamic": false,
+        "asset": { "asset_id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e", "node": 0 }
+      }
+    ],
+    "triggers": [
+      {
+        "id": "0d1f2a3b-4c5d-4ea6-f7a8-b9c0d1e2fa65",
+        "name": "Goal",
+        "kind": "goal",
+        "half_extents": [0.5, 1.0, 0.5],
+        "center": [4.0, 1.0, 0.0]
+      }
+    ],
+    "character": "7a8c9d0e-1f2a-4b73-c4d5-e6f7a8b90932",
+    "speed": 4.0,
+    "gravity": 9.81,
+    "camera": {
+      "fov_y": 60.0,
+      "near": 0.1,
+      "far": 100.0,
+      "eye": [0.0, 3.0, 8.0],
+      "forward": [0.0, -0.2, -1.0],
+      "up": [0.0, 1.0, 0.0]
+    },
+    "light": { "direction": [0.3, -0.8, -0.5] }
+  }
+}

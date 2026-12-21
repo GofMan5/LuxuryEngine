@@ -1,0 +1,26 @@
+[package]
+name = "luxury-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+egui = { version = "=0.35.0", default-features = false, features = ["default_fonts"] }
+egui-wgpu = { version = "=0.35.0", default-features = false }
+egui-winit = { version = "=0.35.0", default-features = false, features = ["bytemuck", "x11", "wayland"] }
+luxury-core = { path = "../../crates/luxury-core" }
+luxury-mcp = { path = "../../crates/luxury-mcp" }
+luxury-render = { path = "../../crates/luxury-render" }
+luxury-runtime = { path = "../../crates/luxury-runtime" }
+luxury-scene = { path = "../../crates/luxury-scene" }
+pollster = "=0.4.0"
+uuid = { version = "=1.23.1", default-features = false, features = ["std", "serde", "v4"] }
+wgpu = { version = "=29.0.4", default-features = false, features = ["std", "vulkan", "dx12", "wgsl"] }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
+
+[dev-dependencies]
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

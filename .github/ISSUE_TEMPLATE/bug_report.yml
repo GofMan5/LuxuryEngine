@@ -1,0 +1,65 @@
+name: Bug report
+description: Report a reproducible crash, rendering defect, physics issue, or tooling failure
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include secrets, API keys, or private project data. For security vulnerabilities, see `SECURITY.md` instead of opening a public issue.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear, concise description of the bug and what you expected to happen.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Engine version / commit / archive SHA-256
+      description: From `build-manifest.json` (e.g. `0.1.0-rc2`, `cargo_lock_sha256`, or commit SHA).
+    validations:
+      required: true
+
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Graphics backend
+      options:
+        - Vulkan (default)
+        - DX12
+        - Headless (no GPU)
+        - Editor / MCP
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Hardware and OS environment
+      description: Paste relevant lines from `nvidia-smi` (or adapter info) and Windows version.
+      value: |
+        - OS: Windows x64 (version/build)
+        - CPU:
+        - GPU & driver version:
+        - Rust toolchain (if building from source):
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps & CLI command
+      description: Exact command, sample project (or minimal repro scene), and repeatability.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / stderr output
+      description: Redact personal paths (`C:\Users\<name>`) before pasting.
+      render: text

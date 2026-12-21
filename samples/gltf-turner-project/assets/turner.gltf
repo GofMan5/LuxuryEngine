@@ -1,0 +1,43 @@
+{
+  "asset": { "version": "2.0", "generator": "LuxuryEngine sample" },
+  "scene": 0,
+  "scenes": [{ "nodes": [0, 3] }],
+  "nodes": [
+    { "name": "Plain", "children": [1, 2] },
+    { "name": "Left", "mesh": 0, "translation": [-0.75, 0.0, 0.0] },
+    { "name": "Right", "mesh": 0, "translation": [0.75, 0.0, 0.0] },
+    { "name": "Turned", "rotation": [0.0, 0.7071068, 0.0, 0.7071068], "children": [4, 5] },
+    { "name": "Left", "mesh": 0, "translation": [-0.75, 0.0, 0.0] },
+    { "name": "Right", "mesh": 0, "translation": [0.75, 0.0, 0.0] }
+  ],
+  "meshes": [{
+    "name": "Tri",
+    "primitives": [{
+      "mode": 4,
+      "attributes": { "POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2 },
+      "indices": 3,
+      "material": 0
+    }]
+  }],
+  "materials": [{
+    "pbrMetallicRoughness": {
+      "baseColorTexture": { "index": 0 },
+      "baseColorFactor": [1.0, 1.0, 1.0, 1.0]
+    }
+  }],
+  "textures": [{ "source": 0 }],
+  "images": [{ "uri": "color.png" }],
+  "buffers": [{ "uri": "triangle.bin", "byteLength": 102 }],
+  "bufferViews": [
+    { "buffer": 0, "byteOffset": 0, "byteLength": 36 },
+    { "buffer": 0, "byteOffset": 36, "byteLength": 36 },
+    { "buffer": 0, "byteOffset": 72, "byteLength": 24 },
+    { "buffer": 0, "byteOffset": 96, "byteLength": 6 }
+  ],
+  "accessors": [
+    { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3" },
+    { "bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3" },
+    { "bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC2" },
+    { "bufferView": 3, "componentType": 5123, "count": 3, "type": "SCALAR" }
+  ]
+}

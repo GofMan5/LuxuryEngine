@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "project_id": "588b7ee6-836d-4730-bf26-6d6198ced761",
+  "name": "Luxury Sprite Fixture",
+  "startup_scene": "main.scene.json",
+  "assets": [
+    { "id": "3902d665-aaef-41fa-92f1-55bdab94e6f1", "path": "checker.png" }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "id": "21f8b376-5494-4b7d-8721-03d193b4d59a",
+  "name": "Sprite fixture",
+  "entities": [
+    {
+      "id": "c72ed443-2b46-44ed-aab3-855b1a8f6b5c",
+      "name": "Checker sprite",
+      "parent": null,
+      "transform": {
+        "translation": [0.0, 0.0, 0.0],
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "sprite": {
+        "texture": "3902d665-aaef-41fa-92f1-55bdab94e6f1",
+        "size": [2.0, 2.0],
+        "tint": [1.0, 1.0, 1.0, 1.0]
+      },
+      "collider": { "half_extents": [0.5, 0.5] }
+    }
+  ],
+  "gameplay": {
+    "player": "c72ed443-2b46-44ed-aab3-855b1a8f6b5c",
+    "move_speed": 3.0,
+    "camera": {
+      "entity": "c72ed443-2b46-44ed-aab3-855b1a8f6b5c",
+      "vertical_span": 6.0
+    }
+  }
+}

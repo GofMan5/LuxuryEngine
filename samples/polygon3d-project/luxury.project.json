@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "project_id": "33330000-0000-4000-8000-000000000001",
+  "name": "Polygon3D",
+  "startup_scene": "main.scene.json",
+  "assets": [
+    {
+      "id": "11000000-0000-4000-8000-000000000001",
+      "path": "assets/arena_tile.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000002",
+      "path": "assets/wall_barrier.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000003",
+      "path": "assets/pillar_chrome.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000004",
+      "path": "assets/step_platform.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000005",
+      "path": "assets/beacon_goal.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000006",
+      "path": "assets/hazard_core.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000007",
+      "path": "assets/bot_character.gltf"
+    },
+    {
+      "id": "11000000-0000-4000-8000-000000000008",
+      "path": "assets/crate_physics.gltf"
+    },
+    {
+      "id": "55550000-0000-4000-8000-000000000090",
+      "path": "assets/beacon_hum.wav"
+    }
+  ]
+}

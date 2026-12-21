@@ -1,0 +1,31 @@
+name: Feature request
+description: Propose a scoped enhancement aligned with the 1.0 Windows x64 3D engine contract
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        LuxuryEngine 1.0 targets a focused **Windows x64 3D desktop engine** (Vulkan > DX12). Check `docs/project/ROADMAP.md` and `docs/architecture/ADR.md` before proposing large new subsystems.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What real game-development workflow is blocked or unnecessarily hard?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Minimal vertical slice proposal
+      description: Describe the smallest testable change across data -> runtime -> render/tools/editor -> test.
+    validations:
+      required: true
+
+  - type: textarea
+    id: non_goals
+    attributes:
+      label: Out of scope / trade-offs
+      description: Dependencies, ADR impact, performance or memory budget considerations.

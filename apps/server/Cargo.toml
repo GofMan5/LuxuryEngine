@@ -1,0 +1,19 @@
+[package]
+name = "luxury-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+luxury-core = { path = "../../crates/luxury-core" }
+luxury-scene = { path = "../../crates/luxury-scene" }
+luxury-runtime = { path = "../../crates/luxury-runtime" }
+luxury-net = { path = "../../crates/luxury-net" }
+glam = "=0.30.10"
+serde = { version = "=1.0.229", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+uuid = { version = "=1.23.1", default-features = false, features = ["std", "serde"] }
+
+[lints]
+workspace = true

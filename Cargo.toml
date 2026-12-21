@@ -1,0 +1,46 @@
+[workspace]
+members = [
+    "crates/luxury-core",
+    "crates/luxury-render",
+    "apps/player",
+    "examples/headless",
+    "examples/game_sdk_template",
+    "crates/luxury-scene",
+    "crates/luxury-mcp",
+    "crates/luxury-runtime",
+    "crates/luxury-assets",
+    "crates/luxury-net",
+    "apps/editor",
+    "apps/server",
+]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/GofMan5/LuxuryEngine"
+homepage = "https://github.com/GofMan5/LuxuryEngine"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+opt-level = 0
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.test]
+debug = "line-tables-only"
+incremental = false
+
+[profile.release]
+lto = "thin"
+debug = "line-tables-only"
+strip = "none"
+incremental = false

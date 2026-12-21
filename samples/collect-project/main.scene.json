@@ -1,0 +1,94 @@
+{
+  "schema_version": 4,
+  "id": "4e5f7a9c-2b3d-4f60-8c8e-123456789abc",
+  "name": "Collect",
+  "entities": [
+    {
+      "id": "6a7b9c1e-4d5f-6172-a0a0-3456789abcde",
+      "name": "Player",
+      "parent": null,
+      "transform": {
+        "translation": [0.0, 0.0, 0.0],
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "sprite": {
+        "texture": "5f6a8b0d-3c4e-5061-9d9f-23456789abcd",
+        "size": [1.0, 1.0],
+        "tint": [0.4, 0.7, 1.0, 1.0]
+      },
+      "collider": {
+        "half_extents": [0.5, 0.5]
+      },
+      "trigger": null
+    },
+    {
+      "id": "7b8cad2f-5e60-7283-b1b1-456789abcdef",
+      "name": "Goal A",
+      "parent": null,
+      "transform": {
+        "translation": [2.0, 0.0, 0.0],
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "sprite": {
+        "texture": "5f6a8b0d-3c4e-5061-9d9f-23456789abcd",
+        "size": [0.8, 0.8],
+        "tint": [0.3, 1.0, 0.4, 1.0]
+      },
+      "collider": null,
+      "trigger": {
+        "kind": "goal",
+        "half_extents": [0.5, 0.5]
+      }
+    },
+    {
+      "id": "8c9dbe30-6f71-8394-c2c2-56789abcdef0",
+      "name": "Goal B",
+      "parent": null,
+      "transform": {
+        "translation": [4.0, 0.0, 0.0],
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "sprite": {
+        "texture": "5f6a8b0d-3c4e-5061-9d9f-23456789abcd",
+        "size": [0.8, 0.8],
+        "tint": [0.3, 1.0, 0.4, 1.0]
+      },
+      "collider": null,
+      "trigger": {
+        "kind": "goal",
+        "half_extents": [0.5, 0.5]
+      }
+    },
+    {
+      "id": "9daecf41-7082-94a5-d3d3-6789abcdef01",
+      "name": "Hazard",
+      "parent": null,
+      "transform": {
+        "translation": [1.0, 2.0, 0.0],
+        "rotation": [0.0, 0.0, 0.0, 1.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "sprite": {
+        "texture": "5f6a8b0d-3c4e-5061-9d9f-23456789abcd",
+        "size": [0.8, 0.8],
+        "tint": [1.0, 0.3, 0.3, 1.0]
+      },
+      "collider": null,
+      "trigger": {
+        "kind": "hazard",
+        "half_extents": [0.5, 0.5]
+      }
+    }
+  ],
+  "gameplay": {
+    "player": "6a7b9c1e-4d5f-6172-a0a0-3456789abcde",
+    "move_speed": 3.0,
+    "camera": {
+      "entity": "6a7b9c1e-4d5f-6172-a0a0-3456789abcde",
+      "vertical_span": 6.0
+    }
+  }
+}

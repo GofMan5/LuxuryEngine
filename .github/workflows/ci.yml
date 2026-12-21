@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: windows-latest (Rust 1.99.0)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Rust 1.99.0 toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.0"
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (-D warnings)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      # Hardware GPU tests marked `#[ignore]` (Vulkan / DX12 offscreen and
+      # presentation suites) are intentionally NOT executed on hosted GitHub
+      # runners without a GPU. Run them locally via:
+      #   ./tools/run-3d-suite.ps1 -Backend both -NoVideo -IncludeExtraGpuSuites
+      #   cargo test --offline --locked -p luxury-render --lib -- --ignored --test-threads=1
+      #   cargo test --offline --locked -p luxury-render --test ssao_diff_gpu -- --ignored --test-threads=1
+      #   cargo test --offline --locked -p luxury-player --test openworld_gpu -- --ignored --test-threads=1
+      - name: Run workspace unit and integration tests
+        run: cargo test --workspace --locked
+
+      - name: Check documentation links and JSON examples
+        shell: pwsh
+        run: ./tools/check-docs.ps1

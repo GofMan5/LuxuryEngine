@@ -1,0 +1,36 @@
+# Build outputs and release bundles
+/target/
+/dist/
+/captures/
+/.luxury/
+/.luxury-build.lock
+**/.luxury-owner.lock
+
+# Debug symbols and profiling artifacts
+*.pdb
+*.profraw
+*.profdata
+luxury_trace.json
+
+# Logs and temp/backup files
+*.log
+*.bak
+*.tmp
+**/*.rs.bk
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+
+# Editor / OS / Python caches
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "project_id": "33e17174-deb5-4ba6-adfd-2719af5e208f",
+  "name": "GltfTriangle",
+  "startup_scene": "main.scene.json",
+  "assets": [
+    { "id": "2f3f1346-2577-43b4-99cf-5e00da8171ad", "path": "assets/triangle.gltf" },
+    { "id": "7c4a2e10-9b51-4f6a-8e2d-3d5b7a9c1e02", "path": "assets/twin.gltf" }
+  ]
+}

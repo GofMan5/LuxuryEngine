@@ -1,5 +1,23 @@
 use super::*;
 
+/// Lower rank draws earlier in `SceneMain` to maximize hardware early-Z rejection
+/// while keeping equal-tier groups sorted by `(geometry_id, mat_key)`.
+pub(super) fn occluder_sort_rank(local_bounds: [[f32; 3]; 2], model: &[[f32; 4]; 4]) -> u8 {
+    let (wmin, wmax) = transform_local_aabb(local_bounds, model);
+    let ex = (wmax[0] - wmin[0]).max(0.0);
+    let ey = (wmax[1] - wmin[1]).max(0.0);
+    let ez = (wmax[2] - wmin[2]).max(0.0);
+    let max_face = (ex * ey).max(ey * ez).max(ez * ex);
+    let vol = ex * ey * ez;
+    if max_face >= 16.0 || vol >= 20.0 {
+        0
+    } else if max_face >= 4.0 || vol >= 10.0 {
+        1
+    } else {
+        2
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn encode_occluder_depth_pass(
     encoder: &mut wgpu::CommandEncoder,
@@ -269,5 +287,23 @@ impl GpuRenderCache {
                 self.frame_metrics.add_write_buffer_call(1);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::occluder_sort_rank;
+    use crate::mesh::IDENTITY_MODEL_MATRIX;
+
+    #[test]
+    fn occluder_sort_rank_orders_walls_before_small_boxes() {
+        let wall = [[-4.5, -2.5, -0.4], [4.5, 2.5, 0.4]];
+        let thin_wall = [[-5.0, -1.5, -0.1], [5.0, 1.5, 0.1]];
+        let medium_crate = [[-1.2, -1.2, -0.8], [1.2, 1.2, 0.8]];
+        let small_box = [[-0.9, -1.1, -0.9], [0.9, 1.1, 0.9]];
+        assert_eq!(occluder_sort_rank(wall, &IDENTITY_MODEL_MATRIX), 0);
+        assert_eq!(occluder_sort_rank(thin_wall, &IDENTITY_MODEL_MATRIX), 0);
+        assert_eq!(occluder_sort_rank(medium_crate, &IDENTITY_MODEL_MATRIX), 1);
+        assert_eq!(occluder_sort_rank(small_box, &IDENTITY_MODEL_MATRIX), 2);
     }
 }

@@ -64,9 +64,13 @@ fn main() {
     if af.contains(wgpu::Features::TIMESTAMP_QUERY) {
         features |= wgpu::Features::TIMESTAMP_QUERY;
     }
+    let no_bindless = args.iter().any(|a| a == "--no-bindless");
     let bindless_req = wgpu::Features::TEXTURE_BINDING_ARRAY
         | wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING;
-    if af.contains(bindless_req) && limits.max_sampled_textures_per_shader_stage >= 2048 {
+    if !no_bindless
+        && af.contains(bindless_req)
+        && limits.max_sampled_textures_per_shader_stage >= 2048
+    {
         features |= bindless_req;
     }
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {

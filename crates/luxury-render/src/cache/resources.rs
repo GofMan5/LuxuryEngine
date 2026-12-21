@@ -570,18 +570,16 @@ impl GpuRenderCache {
                     let meta = &self.group_meta_scratch;
                     let buckets = &self.group_buckets_scratch;
                     let instances = request.mesh_instances;
-                    // Keep occluder-sized groups FIRST to maximize hardware early-Z before
-                    // shading small boxes/props, then sort by (geometry_id, mat_key) to
+                    // Keep largest occluder-sized groups FIRST to maximize hardware early-Z
+                    // before shading small props, then sort by (geometry_id, mat_key) to
                     // minimize VB0/IB/BG1 switches across all passes.
                     self.group_order_scratch.sort_unstable_by_key(|&slot| {
                         let first_inst = &instances[buckets[slot][0]];
                         let bounds = first_inst.local_bounds.unwrap_or([[0.0; 3]; 2]);
-                        let (wmin, wmax) = transform_local_aabb(bounds, &first_inst.model_matrix);
-                        let ex = (wmax[0] - wmin[0]).max(0.0);
-                        let ey = (wmax[1] - wmin[1]).max(0.0);
-                        let ez = (wmax[2] - wmin[2]).max(0.0);
-                        let is_occluder = ex * ey * ez >= 2.0 || ex.max(ey).max(ez) >= 3.0;
-                        (!is_occluder, meta[slot])
+                        (
+                            passes::occluder_sort_rank(bounds, &first_inst.model_matrix),
+                            meta[slot],
+                        )
                     });
                 }
                 for order_pos in 0..group_count {

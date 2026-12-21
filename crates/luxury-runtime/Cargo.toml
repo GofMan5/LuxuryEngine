@@ -7,13 +7,13 @@ publish.workspace = true
 
 [dependencies]
 glam = "=0.30.10"
-hecs = { version = "=0.11.2", default-features = false, features = ["std"] }
+hecs = { version = "=0.11.4", default-features = false, features = ["std"] }
 luxury-core = { path = "../luxury-core" }
 luxury-render = { path = "../luxury-render" }
 luxury-scene = { path = "../luxury-scene" }
 
 [dev-dependencies]
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true

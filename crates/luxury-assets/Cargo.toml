@@ -8,10 +8,10 @@ publish.workspace = true
 [dependencies]
 glam = "=0.30.10"
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
-serde = { version = "=1.0.229", default-features = false, features = ["derive", "std"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
-sha2 = "=0.11.1"
-uuid = { version = "=1.23.1", default-features = false, features = ["std", "serde"] }
+serde = { version = "=1.0.230", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = "=0.11.3"
+uuid = { version = "=1.29.3", default-features = false, features = ["std", "serde"] }
 
 [lints]
 workspace = true

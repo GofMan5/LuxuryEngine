@@ -465,28 +465,47 @@ mod tests {
         let res_audio = ResourceId(2);
         let trace = Arc::new(Mutex::new(Vec::new()));
         let threads = Arc::new(Mutex::new(HashSet::new()));
+        let rendezvous = Arc::new((Mutex::new(0usize), std::sync::Condvar::new()));
+        let wait_both = |rv: &(Mutex<usize>, std::sync::Condvar)| {
+            let (lock, cv) = rv;
+            let mut arrived = lock.lock().unwrap();
+            *arrived += 1;
+            if *arrived >= 2 {
+                cv.notify_all();
+                return;
+            }
+            let (guard, timeout) = cv
+                .wait_timeout_while(arrived, Duration::from_secs(5), |count| *count < 2)
+                .unwrap();
+            assert!(
+                !timeout.timed_out() && *guard >= 2,
+                "concurrent readers did not overlap in parallel"
+            );
+        };
 
         let mut graph = TaskGraph::new();
         let t1 = Arc::clone(&trace);
         let th1 = Arc::clone(&threads);
+        let rv1 = Arc::clone(&rendezvous);
         let r1 = graph.add_task(
             "read_a",
             &[ResourceAccess::read(res_world)],
             &[],
             move || {
-                thread::sleep(Duration::from_millis(12));
+                wait_both(&rv1);
                 th1.lock().unwrap().insert(thread::current().id());
                 t1.lock().unwrap().push("read_a");
             },
         );
         let t2 = Arc::clone(&trace);
         let th2 = Arc::clone(&threads);
+        let rv2 = Arc::clone(&rendezvous);
         let r2 = graph.add_task(
             "read_b",
             &[ResourceAccess::read(res_world)],
             &[],
             move || {
-                thread::sleep(Duration::from_millis(12));
+                wait_both(&rv2);
                 th2.lock().unwrap().insert(thread::current().id());
                 t2.lock().unwrap().push("read_b");
             },

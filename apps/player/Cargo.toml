@@ -18,7 +18,7 @@ serde = { version = "=1.0.230", default-features = false, features = ["derive", 
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 kira = { version = "=0.12.6", default-features = false, features = ["cpal"] }
 skrifa = { version = "=0.42.1", default-features = false, features = ["std"] }
-epaint_default_fonts = "=0.35.0"
+epaint_default_fonts = "=0.38.1"
 
 [lints]
 workspace = true

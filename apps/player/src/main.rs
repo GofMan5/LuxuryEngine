@@ -115,6 +115,16 @@ fn main() -> AppResult<()> {
             .ok_or("--simulate-game3d needs --project <root>")?;
         return simulate_game3d(root);
     }
+    if options.simulate_story {
+        let root = options
+            .project
+            .as_deref()
+            .ok_or("--simulate-story needs --project <root>")?;
+        let summary = luxury_player::story::simulate_story_project(root)
+            .map_err(|e| format!("--simulate-story: {e}"))?;
+        println!("{summary}");
+        return Ok(());
+    }
     if options.runtime_smoke {
         let root = options
             .project
@@ -158,11 +168,22 @@ fn main() -> AppResult<()> {
         let project = luxury_scene::load_project(root).map_err(|e| format!("--project: {e}"))?;
         if let Some(scene) = &project.scene.scene3d {
             let mut session = luxury_player::play3d::PlaySession3D::new(scene)?;
+            let story = luxury_player::story::StoryDocument::load_optional(root)?
+                .map(luxury_player::story::StoryRuntime::new);
             let gym = luxury_player::gym::CharacterGymRuntime::load_optional(
                 root,
                 session.world(),
                 &project.models,
             )?;
+            if let Some(s) = story.as_ref() {
+                session.set_hide_trigger_boxes(true);
+                eprintln!(
+                    "event=story_loaded title={:?} cells={} interactions={}",
+                    s.title(),
+                    s.cells_total(),
+                    s.interactions().len()
+                );
+            }
             if let Some(g) = gym.as_ref() {
                 session.set_hide_trigger_boxes(true);
                 session.set_pose_override(
@@ -180,6 +201,7 @@ fn main() -> AppResult<()> {
             );
             native_3d = Some(NativePlay3D {
                 session,
+                story,
                 gym,
                 models: Arc::new(project.models),
                 audio: project.audio,

@@ -138,6 +138,7 @@ pub struct TerrainGpuState {
     pub pipeline_layout: wgpu::PipelineLayout,
     pub shadowed_pipeline_layout: wgpu::PipelineLayout,
     pub pipelines: HashMap<(wgpu::TextureFormat, u32, bool), wgpu::RenderPipeline>,
+    depth_pipeline: wgpu::RenderPipeline,
     pub patch_vertices: wgpu::Buffer,
     pub patch_indices: wgpu::Buffer,
     uniform_buffer: wgpu::Buffer,
@@ -274,12 +275,44 @@ impl TerrainGpuState {
         let holes_buffer = create_storage(device, "Terrain holes", holes_cap * 4);
         let layers_buffer = create_storage(device, "Terrain layers", 8 * 32);
 
+        let depth_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("CDLOD terrain depth prepass pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_terrain"),
+                compilation_options: Default::default(),
+                buffers: &[wgpu::VertexBufferLayout {
+                    array_stride: 8,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x2],
+                }],
+            },
+            fragment: None,
+            primitive: wgpu::PrimitiveState {
+                cull_mode: Some(wgpu::Face::Back),
+                front_face: wgpu::FrontFace::Ccw,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+
         Self {
             shader,
             terrain_layout,
             pipeline_layout,
             shadowed_pipeline_layout,
             pipelines: HashMap::new(),
+            depth_pipeline,
             patch_vertices,
             patch_indices,
             uniform_buffer,
@@ -524,6 +557,27 @@ impl TerrainGpuState {
 
     pub fn height_and_hole_buffers(&self) -> (&wgpu::Buffer, &wgpu::Buffer) {
         (&self.heights_buffer, &self.holes_buffer)
+    }
+
+    /// Writes terrain depth into the 1x camera depth prepass target so SSAO and
+    /// water refraction/depth-test see the actual island surface under MSAA.
+    pub fn draw_depth_only(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        lighting_group: &wgpu::BindGroup,
+    ) {
+        let Some(terrain_group) = self.bind_group.as_ref() else {
+            return;
+        };
+        if self.active_node_count == 0 {
+            return;
+        }
+        pass.set_pipeline(&self.depth_pipeline);
+        pass.set_bind_group(0, lighting_group, &[]);
+        pass.set_bind_group(1, terrain_group, &[]);
+        pass.set_vertex_buffer(0, self.patch_vertices.slice(..));
+        pass.set_index_buffer(self.patch_indices.slice(..), wgpu::IndexFormat::Uint32);
+        pass.draw_indexed(0..TERRAIN_PATCH_INDEX_COUNT, 0, 0..self.active_node_count);
     }
 }
 

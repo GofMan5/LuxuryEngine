@@ -1,0 +1,323 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "QuietBayBeacon Sculta->glTF"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "beacon_beam",
+      "children": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "beam_back",
+      "mesh": 0
+    },
+    {
+      "name": "beam_fwd",
+      "mesh": 1
+    },
+    {
+      "name": "core",
+      "mesh": 2
+    }
+  ],
+  "meshes": [
+    {
+      "name": "beam_back",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "mode": 4,
+          "material": 0
+        }
+      ]
+    },
+    {
+      "name": "beam_fwd",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 4,
+            "NORMAL": 5,
+            "TEXCOORD_0": 6
+          },
+          "indices": 7,
+          "mode": 4,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "name": "core",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 8,
+            "NORMAL": 9,
+            "TEXCOORD_0": 10
+          },
+          "indices": 11,
+          "mode": 4,
+          "material": 2
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "beam_gold2",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1.0,
+          0.78741,
+          0.21404,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.5
+      },
+      "emissiveFactor": [
+        2.2,
+        1.40422,
+        0.23439
+      ]
+    },
+    {
+      "name": "beam_gold",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1.0,
+          0.78741,
+          0.21404,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.5
+      },
+      "emissiveFactor": [
+        2.2,
+        1.40422,
+        0.23439
+      ]
+    },
+    {
+      "name": "fresnel_core",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1.0,
+          0.8689,
+          0.42003,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.5
+      },
+      "emissiveFactor": [
+        3.6,
+        2.42589,
+        0.38354
+      ]
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "beacon_beam.bin",
+      "byteLength": 130464
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 4464,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4464,
+      "byteLength": 4464,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8928,
+      "byteLength": 2976,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 11904,
+      "byteLength": 1488,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 13392,
+      "byteLength": 4464,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 17856,
+      "byteLength": 4464,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 22320,
+      "byteLength": 2976,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 25296,
+      "byteLength": 1488,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 26784,
+      "byteLength": 34560,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 61344,
+      "byteLength": 34560,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 95904,
+      "byteLength": 23040,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 118944,
+      "byteLength": 11520,
+      "target": 34963
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 372,
+      "type": "VEC3",
+      "min": [
+        -1.9500000476837158,
+        -1.9500000476837158,
+        1.0
+      ],
+      "max": [
+        1.9500000476837158,
+        1.9500000476837158,
+        21.0
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 372,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 372,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 372,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 372,
+      "type": "VEC3",
+      "min": [
+        -1.9500000476837158,
+        -1.9500000476837158,
+        -21.0
+      ],
+      "max": [
+        1.9500000476837158,
+        1.9500000476837158,
+        -1.0
+      ]
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 372,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 372,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5125,
+      "count": 372,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "count": 2880,
+      "type": "VEC3",
+      "min": [
+        -1.1799999475479126,
+        -1.1799999475479126,
+        -1.1799999475479126
+      ],
+      "max": [
+        1.1799999475479126,
+        1.1799999475479126,
+        1.1799999475479126
+      ]
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "count": 2880,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "count": 2880,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5125,
+      "count": 2880,
+      "type": "SCALAR"
+    }
+  ]
+}

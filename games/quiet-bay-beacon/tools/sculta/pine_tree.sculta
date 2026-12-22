@@ -1,0 +1,8 @@
+trunk = cyl(0.24, 1.9, segs=6, z0=0.0)
+  | mat("pine_trunk", color=(0.28, 0.19, 0.13), roughness=0.92)
+t1 = cone(1.95, 0.42, 2.4, z0=1.35)
+  | mat("pine_leaf1", color=(0.14, 0.29, 0.22), roughness=0.88)
+t2 = cone(1.52, 0.30, 2.2, z0=2.95)
+  | mat("pine_leaf2", color=(0.16, 0.34, 0.25), roughness=0.88)
+t3 = cone(1.06, 0.08, 1.9, z0=4.45)
+  | mat("pine_leaf3", color=(0.19, 0.39, 0.28), roughness=0.86)

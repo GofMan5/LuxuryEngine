@@ -1,0 +1,8 @@
+post = box(0.20, 0.20, 3.2, z0=0.0)
+  | mat("lantern_wood", color=(0.25, 0.18, 0.13), roughness=0.88)
+arm = box(0.14, 0.85, 0.14, z0=2.98) | move(0, -0.35, 0)
+  | mat("lantern_arm", color=(0.20, 0.22, 0.26), metallic=0.65, roughness=0.5)
+cap = cone(0.28, 0.06, 0.22, z0=2.76) | move(0, -0.70, 0)
+  | mat("lantern_cap", color=(0.16, 0.18, 0.22), metallic=0.75, roughness=0.45)
+bulb = sphere(0.17) | move(0, -0.70, 2.58)
+  | mat("lantern_bulb", color=(1.0, 0.84, 0.46), emissive=(1.0, 0.74, 0.28), emissive_strength=3.0)

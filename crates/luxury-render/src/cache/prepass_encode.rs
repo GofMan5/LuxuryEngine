@@ -17,6 +17,7 @@ impl GpuRenderCache {
         prepared_meshes: Option<&PreparedMeshPass>,
         size: FrameSize,
         ssao_active: bool,
+        has_terrain: bool,
     ) -> io::Result<bool> {
         // 4-Cascade CSM with world-space texel snapping and amortized far cascades.
         if let (Some(shadow_cfg), Some(meshes)) = (shadow, prepared_meshes) {
@@ -228,6 +229,23 @@ impl GpuRenderCache {
                 meshes,
                 pre_depth_ts,
             );
+            if has_terrain {
+                let mut tpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("Terrain 1x depth prepass (SSAO/Water)"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &ssao.camera_depth_view,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    }),
+                    ..Default::default()
+                });
+                self.terrain_gpu
+                    .draw_depth_only(&mut tpass, &self.lighting_group_flat);
+            }
             let ssao_ts = self.gpu_profiler.reserve_pass("SSAO").map(|(qs, b, e)| {
                 wgpu::RenderPassTimestampWrites {
                     query_set: qs,

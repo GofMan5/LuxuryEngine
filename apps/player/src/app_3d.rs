@@ -24,10 +24,12 @@ impl App {
             .frame(&play.models, width as f32 / height as f32)?;
         let snapshot = hud::from_3d(&play.session.world().hud(), play::STEP, play.paused);
         let menu_view = self.menu.view(&self.settings);
-        play.hud_scene.quads = hud::build_quads_with_menu(
+        let story_view = play.story.as_ref().map(|s| s.hud_view());
+        play.hud_scene.quads = hud::build_quads_with_menu_and_story(
             &snapshot,
             self.settings.muted,
             menu_view.as_ref(),
+            story_view.as_ref(),
             width,
             height,
             self.settings.text_scale,
@@ -120,6 +122,7 @@ impl App {
         } else {
             self.keys.input_3d_relative(camera_forward)
         };
+        let mut story_cue = None;
         if !play.paused {
             let step_dt = if self.options.benchmark_frames.is_some() {
                 play::STEP
@@ -128,6 +131,47 @@ impl App {
             };
             let plan = if let Some(gym) = play.gym.as_mut() {
                 gym.advance(&mut play.session, &play.models, step_dt, input)?
+            } else if let Some(story) = play.story.as_mut() {
+                struct CombinedHooks<'a> {
+                    impacts: &'a mut PlayerHooks3D,
+                    story: &'a mut luxury_player::story::StoryRuntime,
+                }
+                impl luxury_runtime::GameHooks3D for CombinedHooks<'_> {
+                    fn on_trigger(
+                        &mut self,
+                        world: &mut luxury_runtime::World3D,
+                        event: luxury_runtime::TriggerEvent3D,
+                    ) {
+                        self.story.on_trigger(world, event);
+                    }
+                    fn on_impact(
+                        &mut self,
+                        world: &mut luxury_runtime::World3D,
+                        event: luxury_runtime::ContactEvent3D,
+                    ) {
+                        self.impacts.on_impact(world, event);
+                    }
+                    fn on_tick(
+                        &mut self,
+                        world: &mut luxury_runtime::World3D,
+                        events: &[luxury_runtime::TriggerEvent3D],
+                        dt_secs: f32,
+                    ) {
+                        self.story.on_tick(world, events, dt_secs);
+                    }
+                    fn on_restart(&mut self, world: &mut luxury_runtime::World3D) {
+                        self.story.on_restart(world);
+                    }
+                }
+                let mut combined = CombinedHooks {
+                    impacts: &mut hooks,
+                    story,
+                };
+                let p = play
+                    .session
+                    .advance_with_hooks(step_dt, input, &mut combined)?;
+                story_cue = story.take_cue();
+                p
             } else {
                 play.session
                     .advance_with_hooks(step_dt, input, &mut hooks)?
@@ -144,10 +188,12 @@ impl App {
         )?;
         let snapshot = hud::from_3d(&play.session.world().hud(), play::STEP, play.paused);
         let menu_view = self.menu.view(&self.settings);
-        play.hud_scene.quads = hud::build_quads_with_menu(
+        let story_view = play.story.as_ref().map(|s| s.hud_view());
+        play.hud_scene.quads = hud::build_quads_with_menu_and_story(
             &snapshot,
             self.settings.muted,
             menu_view.as_ref(),
+            story_view.as_ref(),
             size.width,
             size.height,
             self.settings.text_scale,
@@ -239,6 +285,17 @@ impl App {
                 snapshot.game.goals_total,
                 snapshot.game.tick
             );
+        } else if let Some(scue) = story_cue
+            && let (Some(audio), Some((eye, fwd, up))) = (self.audio.as_mut(), listener)
+        {
+            let cue = match scue {
+                luxury_player::story::StoryCue::Progress => audio::Cue::Goal,
+                luxury_player::story::StoryCue::Locked => audio::Cue::Lost,
+                luxury_player::story::StoryCue::Won => audio::Cue::Won,
+            };
+            if let Err(error) = audio.play_at_3d(cue, eye, fwd, up, emitter) {
+                eprintln!("event=audio_error error={error}");
+            }
         } else if snapshot.game.goals_collected > self.last_goals
             && let (Some(audio), Some((eye, fwd, up))) = (self.audio.as_mut(), listener)
             && let Err(error) = audio.play_at_3d(audio::Cue::Goal, eye, fwd, up, emitter)

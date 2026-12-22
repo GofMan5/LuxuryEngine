@@ -1,0 +1,13 @@
+core = sphere(1.18)
+  | move(0, 0, 0)
+  | mat("fresnel_core", color=(1.0, 0.94, 0.68), emissive=(1.0, 0.84, 0.36), emissive_strength=3.6)
+
+beam_fwd = cone(0.38, 1.95, 20.0, z0=0.0)
+  | rot(-90, 0, 0)
+  | move(0, 1.0, 0)
+  | mat("beam_gold", color=(1.0, 0.90, 0.50), emissive=(1.0, 0.82, 0.36), emissive_strength=2.2)
+
+beam_back = cone(0.38, 1.95, 20.0, z0=0.0)
+  | rot(90, 0, 0)
+  | move(0, -1.0, 0)
+  | mat("beam_gold2", color=(1.0, 0.90, 0.50), emissive=(1.0, 0.82, 0.36), emissive_strength=2.2)

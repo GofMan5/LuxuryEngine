@@ -61,6 +61,7 @@ pub(crate) struct App {
 
 pub(crate) struct NativePlay3D {
     pub(crate) session: luxury_player::play3d::PlaySession3D,
+    pub(crate) story: Option<luxury_player::story::StoryRuntime>,
     pub(crate) gym: Option<luxury_player::gym::CharacterGymRuntime>,
     pub(crate) models: Arc<Vec<luxury_scene::ModelAsset>>,
     pub(crate) audio: Vec<luxury_scene::AudioAsset>,
@@ -298,6 +299,10 @@ impl App {
             play.session.reset_frame_input();
             if let Some(gym) = play.gym.as_mut() {
                 gym.reset(&mut play.session, &play.models)?;
+            } else if let Some(story) = play.story.as_mut() {
+                play.session
+                    .restart_with_hooks(story)
+                    .map_err(|e| e.to_string())?;
             } else {
                 play.session.restart().map_err(|e| e.to_string())?;
             }
@@ -333,20 +338,23 @@ impl App {
         if self.renderer.is_some() {
             return Ok(());
         }
+        let title = if let Some(p3d) = self.play3d.as_ref() {
+            if let Some(gym) = p3d.gym.as_ref() {
+                format!("LuxuryEngine | {}", gym.title)
+            } else if let Some(story) = p3d.story.as_ref() {
+                format!("LuxuryEngine | {}", story.title())
+            } else {
+                "LuxuryEngine | 3D".to_owned()
+            }
+        } else {
+            "LuxuryEngine | 2D sprite presentation".to_owned()
+        };
         let window = match &self.window {
             Some(window) => Arc::clone(window),
             None => Arc::new(
                 event_loop.create_window(
                     Window::default_attributes()
-                        .with_title(if let Some(p3d) = self.play3d.as_ref() {
-                            if let Some(gym) = p3d.gym.as_ref() {
-                                format!("LuxuryEngine | {}", gym.title)
-                            } else {
-                                "LuxuryEngine | 3D".to_owned()
-                            }
-                        } else {
-                            "LuxuryEngine | 2D sprite presentation".to_owned()
-                        })
+                        .with_title(title)
                         .with_inner_size(LogicalSize::new(1280.0, 720.0)),
                 )?,
             ),

@@ -1,0 +1,44 @@
+﻿// Quiet Bay Beacon - Hero Lighthouse (Z-up, meters, low-poly stylized)
+plinth = cyl(3.4, 1.8, segs=10, z0=0.0)
+  | mat("stone_base", color=(0.34, 0.37, 0.42), roughness=0.92)
+
+shaft_bot = cone(2.85, 2.45, 3.6, z0=1.7)
+  | mat("cream_plaster", color=(0.90, 0.86, 0.78), roughness=0.78)
+shaft_red1 = cone(2.48, 2.12, 3.2, z0=5.2)
+  | mat("rust_red", color=(0.72, 0.22, 0.18), roughness=0.72)
+shaft_mid = cone(2.14, 1.82, 3.0, z0=8.3)
+  | mat("cream_plaster2", color=(0.90, 0.86, 0.78), roughness=0.78)
+shaft_red2 = cone(1.84, 1.62, 2.1, z0=11.2)
+  | mat("rust_red2", color=(0.72, 0.22, 0.18), roughness=0.72)
+
+gallery = cyl(2.65, 0.42, segs=12, z0=13.2)
+  | mat("dark_iron", color=(0.16, 0.19, 0.23), metallic=0.75, roughness=0.45)
+
+rail_ring = torus(2.48, 0.08)
+  | move(0, 0, 14.55)
+  | mat("rail_iron", color=(0.14, 0.17, 0.21), metallic=0.75, roughness=0.42)
+
+def rail_post(i) = cyl(0.06, 1.0, segs=6, z0=13.58)
+  | move(2.48 * cos(2 * pi * i / 8), 2.48 * sin(2 * pi * i / 8), 0)
+posts = rail_post(0)
+  | add(rail_post(1)) | add(rail_post(2)) | add(rail_post(3))
+  | add(rail_post(4)) | add(rail_post(5)) | add(rail_post(6)) | add(rail_post(7))
+  | mat("rail_posts", color=(0.14, 0.17, 0.21), metallic=0.75, roughness=0.42)
+
+lantern_room = cyl(1.38, 2.05, segs=8, z0=13.6)
+  | mat("lantern_glass", color=(0.98, 0.88, 0.62), roughness=0.2, emissive=(1.0, 0.76, 0.36), emissive_strength=0.45)
+
+roof = cone(1.85, 0.08, 1.85, z0=15.6)
+  | mat("slate_roof", color=(0.18, 0.23, 0.28), metallic=0.4, roughness=0.55)
+
+finial = sphere(0.24)
+  | move(0, 0, 17.65)
+  | mat("brass_finial", color=(0.86, 0.68, 0.28), metallic=0.9, roughness=0.28)
+
+door_frame = box(1.35, 0.75, 2.35, z0=1.7)
+  | move(0, 2.65, 0)
+  | mat("door_timber", color=(0.24, 0.16, 0.11), roughness=0.88)
+
+door_lamp = sphere(0.20)
+  | move(0, 3.12, 3.25)
+  | mat("warm_lamp", color=(1.0, 0.80, 0.42), emissive=(1.0, 0.74, 0.32), emissive_strength=2.2)

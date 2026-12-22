@@ -1,0 +1,6 @@
+def piling(x, y) = cyl(0.24, 2.6, segs=8, z0=0.0) | move(x, y, 0)
+pilings = piling(-2.0, -5.2) | add(piling(2.0, -5.2))
+  | add(piling(-2.0, -1.8)) | add(piling(2.0, -1.8))
+  | add(piling(-2.0, 1.8)) | add(piling(2.0, 1.8))
+  | add(piling(-2.0, 5.2)) | add(piling(2.0, 5.2))
+  | mat("pier_pilings", color=(0.24, 0.18, 0.13), roughness=0.92)

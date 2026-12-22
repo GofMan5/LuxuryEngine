@@ -1,0 +1,26 @@
+def leg(x, y) = box(0.32, 0.32, 6.2, z0=0.0) | move(x, y, 0)
+legs = leg(-1.6, -1.6) | add(leg(1.6, -1.6)) | add(leg(-1.6, 1.6)) | add(leg(1.6, 1.6))
+  | mat("tower_legs", color=(0.34, 0.24, 0.16), roughness=0.88)
+
+brace_1 = box(3.6, 0.22, 0.22, z0=2.2) | move(0, -1.6, 0) | mat("b1", color=(0.30, 0.21, 0.14), roughness=0.88)
+brace_2 = box(3.6, 0.22, 0.22, z0=2.2) | move(0, 1.6, 0) | mat("b2", color=(0.30, 0.21, 0.14), roughness=0.88)
+brace_3 = box(0.22, 3.6, 0.22, z0=2.2) | move(-1.6, 0, 0) | mat("b3", color=(0.30, 0.21, 0.14), roughness=0.88)
+brace_4 = box(0.22, 3.6, 0.22, z0=2.2) | move(1.6, 0, 0) | mat("b4", color=(0.30, 0.21, 0.14), roughness=0.88)
+
+deck = box(4.2, 4.2, 0.36, z0=5.8)
+  | mat("tower_deck", color=(0.42, 0.29, 0.19), roughness=0.86)
+rail = box(4.2, 4.2, 0.95, z0=6.16)
+  | cut(box(3.7, 3.7, 1.5, z0=6.0))
+  | mat("tower_rail", color=(0.34, 0.24, 0.16), roughness=0.88)
+
+def rpost(x, y) = box(0.18, 0.18, 2.35, z0=6.1) | move(x, y, 0)
+rposts = rpost(-1.7, -1.7) | add(rpost(1.7, -1.7)) | add(rpost(-1.7, 1.7)) | add(rpost(1.7, 1.7))
+  | mat("rposts", color=(0.30, 0.21, 0.14), roughness=0.88)
+
+roof = cone(3.2, 0.2, 1.65, z0=8.35)
+  | rot(0, 0, 45)
+  | mat("tower_roof", color=(0.20, 0.26, 0.32), roughness=0.72)
+
+lamp = sphere(0.22)
+  | move(0, 0, 7.65)
+  | mat("tower_lamp", color=(1.0, 0.80, 0.44), emissive=(1.0, 0.72, 0.30), emissive_strength=2.2)

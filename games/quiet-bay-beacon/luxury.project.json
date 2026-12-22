@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "project_id": "da85b9c3-a68f-5774-bfed-d97f1cf75be2",
+  "name": "Quiet Bay Beacon",
+  "startup_scene": "main.scene.json",
+  "assets": [
+    {
+      "id": "1ba0b3f5-5414-5fbc-8d4d-831edb56bfd4",
+      "path": "assets/lighthouse.gltf"
+    },
+    {
+      "id": "0c9b07ad-2c14-59b9-9e38-79259cfab466",
+      "path": "assets/beacon_beam.gltf"
+    },
+    {
+      "id": "5daaaeec-8e8f-5fa5-a1a8-1f36ba716396",
+      "path": "assets/keepers_cabin.gltf"
+    },
+    {
+      "id": "a2257389-32b0-58d7-9799-7966bcab88dc",
+      "path": "assets/boathouse.gltf"
+    },
+    {
+      "id": "3f5a7b36-719d-5583-aae7-97488c52da0d",
+      "path": "assets/stone_arch.gltf"
+    },
+    {
+      "id": "91413f1a-7c74-5443-aea4-72d7433c4919",
+      "path": "assets/watchtower.gltf"
+    },
+    {
+      "id": "96c6ed80-9aa8-5a45-80e5-fe36a93293f7",
+      "path": "assets/dock_pier.gltf"
+    },
+    {
+      "id": "82b9df15-56a9-5337-b2ec-3c733670948f",
+      "path": "assets/dock_pilings.gltf"
+    },
+    {
+      "id": "e6219806-4f15-5cab-acec-ad93ddeeb92b",
+      "path": "assets/rowboat.gltf"
+    },
+    {
+      "id": "5c2a924b-efe9-5e92-aa98-f52c653b91be",
+      "path": "assets/pine_tree.gltf"
+    },
+    {
+      "id": "953d3d4c-af3f-5c7f-962f-7d7e3325eeb5",
+      "path": "assets/coastal_rock.gltf"
+    },
+    {
+      "id": "405a6c3c-e778-5cd8-b12a-1bf532d9462d",
+      "path": "assets/lantern_post.gltf"
+    },
+    {
+      "id": "decea9c9-1b8a-5749-a189-f4ec74209d8f",
+      "path": "assets/radio_desk.gltf"
+    },
+    {
+      "id": "3664771c-7e11-55cf-af93-7162e8e99bd8",
+      "path": "assets/energy_cell_off.gltf"
+    },
+    {
+      "id": "31af31f2-7e2c-5b55-8c96-ee47a89abe36",
+      "path": "assets/energy_cell_on.gltf"
+    },
+    {
+      "id": "bea6f7cb-5fb5-5644-8281-1f2e2689553c",
+      "path": "assets/beacon_console.gltf"
+    },
+    {
+      "id": "c653dbfa-862f-5633-89fd-14882ea4c438",
+      "path": "assets/player_explorer.gltf"
+    },
+    {
+      "id": "e8d3e7c7-13ae-51d1-aa92-f66f664e817f",
+      "path": "assets/ocean_wind.wav"
+    },
+    {
+      "id": "ab7faeb3-7223-5789-b336-2494a856cacb",
+      "path": "assets/beacon_hum.wav"
+    }
+  ]
+}

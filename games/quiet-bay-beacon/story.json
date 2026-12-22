@@ -1,0 +1,177 @@
+{
+  "title": "QUIET BAY BEACON",
+  "opening_line": "STORM ROLLING IN. THE BEACON IS DARK. CHECK THE RADIO AT THE CABIN PORCH [E].",
+  "opening_duration_secs": 10.0,
+  "finale_spot_light_id": "3378da78-072d-552d-82ac-7685d014294d",
+  "finale_spot_speed_deg": 42.0,
+  "quests": [
+    {
+      "id": "last_log",
+      "header": "QUEST 1/3: LAST LOG",
+      "objective": "INSPECT RADIO DESK BY THE CABIN [E]"
+    },
+    {
+      "id": "three_fires",
+      "header": "QUEST 2/3: THREE FIRES",
+      "objective": "ACTIVATE 3 CELLS: COVE, ARCH, TOWER [E]"
+    },
+    {
+      "id": "storm_signal",
+      "header": "QUEST 3/3: STORM SIGNAL",
+      "objective": "FIRE THE BEACON CONSOLE AT LIGHTHOUSE [E]"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "log_radio",
+      "trigger_id": "d1936152-3821-5c6e-8cac-44aa4ca054f6",
+      "role": "log",
+      "prompt": "[E] READ KEEPER RADIO LOG",
+      "line": "LOG 19:40. KEEPER TOOK THE SKIFF TO WARN THE FLEET. POWER 3 CELLS TO RELIGHT THE BEACON.",
+      "line_duration_secs": 9.5
+    },
+    {
+      "id": "cell_boathouse",
+      "trigger_id": "e9273002-68ed-5246-aed8-0571ccb4cc25",
+      "role": "cell",
+      "prompt": "[E] ACTIVATE COVE ENERGY CELL",
+      "line": "COVE CELL POWERED. THE SLIPWAY IS EMPTY AND THE TIDE IS RISING.",
+      "line_duration_secs": 7.5,
+      "deactivate_bodies": [
+        "ef7bc15b-b77b-531e-a051-cac22bfab4b8"
+      ],
+      "activate_bodies": [
+        "2209d0a2-5547-5af9-b337-e0dad0bb4d09"
+      ],
+      "light_updates": [
+        {
+          "light_id": "1054352e-80b9-5249-854d-f220d2f0d272",
+          "color": [
+            0.28,
+            0.94,
+            1.0
+          ],
+          "intensity": 28.0,
+          "radius": 18.0
+        }
+      ]
+    },
+    {
+      "id": "cell_arch",
+      "trigger_id": "20860839-118b-5205-b590-6590204398b7",
+      "role": "cell",
+      "prompt": "[E] ACTIVATE ARCH ENERGY CELL",
+      "line": "ARCH CELL POWERED. SEA SPRAY CUTS ACROSS THE BASALT RIDGE.",
+      "line_duration_secs": 7.5,
+      "deactivate_bodies": [
+        "911471e3-b7b8-5374-b9a0-bd95ffbd6eec"
+      ],
+      "activate_bodies": [
+        "bbbb1694-d2bd-5e44-8bd7-88ba5120549f"
+      ],
+      "light_updates": [
+        {
+          "light_id": "cb664f37-879b-5dcd-95b2-a405e7635f4e",
+          "color": [
+            0.28,
+            0.94,
+            1.0
+          ],
+          "intensity": 28.0,
+          "radius": 18.0
+        }
+      ]
+    },
+    {
+      "id": "cell_tower",
+      "trigger_id": "81fc2ada-bcb4-520f-8bd8-74d6283d6cc0",
+      "role": "cell",
+      "prompt": "[E] ACTIVATE TOWER ENERGY CELL",
+      "line": "TOWER CELL POWERED. A FAINT SIGNAL LAMP BLINKS OUT BEYOND THE REEF.",
+      "line_duration_secs": 7.5,
+      "deactivate_bodies": [
+        "20e93899-f5f0-5bcf-9c13-357fbd097a95"
+      ],
+      "activate_bodies": [
+        "9f4f732d-0057-5491-8fda-f818619b3ca4"
+      ],
+      "light_updates": [
+        {
+          "light_id": "c0a7ecc6-10c3-5944-b6d8-5130b71ec90a",
+          "color": [
+            0.28,
+            0.94,
+            1.0
+          ],
+          "intensity": 28.0,
+          "radius": 18.0
+        }
+      ]
+    },
+    {
+      "id": "beacon_console",
+      "trigger_id": "c78a9667-09b3-5cd1-9929-572b5652bbac",
+      "role": "finale",
+      "prompt": "[E] IGNITE LIGHTHOUSE BEACON",
+      "locked_prompt": "CONSOLE DARK - NEED 3 CELLS",
+      "locked_line": "CONSOLE LOCKED. ACTIVATE ALL 3 ISLAND ENERGY CELLS FIRST.",
+      "line": "BEACON LIT. A FLARE ANSWERS FROM THE OUTER BAY. THE KEEPER AND FLEET ARE SAFE.",
+      "line_duration_secs": 120.0,
+      "activate_bodies": [
+        "1479320c-3ca3-5e06-aadc-87fdd6e43724"
+      ],
+      "light_updates": [
+        {
+          "light_id": "81ff2489-f795-523c-a6ac-135d06a7ee70",
+          "color": [
+            1.0,
+            0.88,
+            0.48
+          ],
+          "intensity": 120.0,
+          "radius": 85.0
+        },
+        {
+          "light_id": "3378da78-072d-552d-82ac-7685d014294d",
+          "color": [
+            1.0,
+            0.9,
+            0.56
+          ],
+          "intensity": 220.0,
+          "radius": 110.0
+        }
+      ],
+      "set_atmosphere": {
+        "sky_zenith": [
+          0.08,
+          0.17,
+          0.36
+        ],
+        "sky_horizon": [
+          0.82,
+          0.54,
+          0.36
+        ],
+        "sky_ground": [
+          0.05,
+          0.08,
+          0.12
+        ],
+        "fog_color": [
+          0.36,
+          0.32,
+          0.4
+        ],
+        "fog_density": 0.0055,
+        "fog_start": 18.0,
+        "fog_height_falloff": 0.08
+      },
+      "set_light_direction": [
+        -0.52,
+        -0.44,
+        -0.73
+      ]
+    }
+  ]
+}

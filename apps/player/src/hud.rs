@@ -3,6 +3,7 @@
 use crate::font_atlas::{GLYPH_H, GLYPH_STEP, GLYPH_W, build_atlas_texture, glyph_uv};
 use crate::menu::MenuView;
 use crate::play::PlayHud;
+use crate::story::StoryHudView;
 use luxury_render::{OverlayQuad, OverlayScene, SpriteTexture};
 use luxury_runtime::{GameHud, GameStatus};
 use std::time::Duration;
@@ -111,6 +112,18 @@ pub fn build_quads_with_menu(
     height: u32,
     text_scale: f32,
 ) -> Vec<OverlayQuad> {
+    build_quads_with_menu_and_story(hud, muted, menu, None, width, height, text_scale)
+}
+
+pub fn build_quads_with_menu_and_story(
+    hud: &PlayHud,
+    muted: bool,
+    menu: Option<&MenuView>,
+    story: Option<&StoryHudView>,
+    width: u32,
+    height: u32,
+    text_scale: f32,
+) -> Vec<OverlayQuad> {
     if width == 0 || height == 0 {
         return Vec::new();
     }
@@ -125,19 +138,41 @@ pub fn build_quads_with_menu(
     let scale = ((h / 270.0) * text_scale).clamp(1.0, 5.0).round();
     let pad = 4.0 * scale;
 
-    let top_line = format_top_line(hud);
-    let hint_line = if muted {
+    let top_line = story.map_or_else(|| format_top_line(hud), |s| s.header.clone());
+    let hint_line = if let Some(s) = story {
+        s.objective.as_str()
+    } else if muted {
         "ESC MENU  R RESTART  M MUTED"
     } else {
         "ESC MENU  R RESTART  M MUTE"
     };
+    let sub_hint = if story.is_some() {
+        Some(if muted {
+            "WASD MOVE  MOUSE ORBIT  E ACT  R RESET  M MUTED"
+        } else {
+            "WASD MOVE  MOUSE ORBIT  E ACT  R RESET  M MUTE"
+        })
+    } else {
+        None
+    };
     let top_w = text_width(&top_line, scale);
     let hint_w = text_width(hint_line, scale * 0.65);
-    let box_w = top_w.max(hint_w) + pad * 2.0;
-    let box_h = GLYPH_H as f32 * scale + GLYPH_H as f32 * scale * 0.65 + pad * 2.4;
+    let sub_w = sub_hint.map_or(0.0, |t| text_width(t, (scale * 0.5).max(1.0)));
+    let box_w = top_w.max(hint_w).max(sub_w) + pad * 2.0;
+    let extra_h = if sub_hint.is_some() {
+        GLYPH_H as f32 * (scale * 0.5).max(1.0) + pad * 0.5
+    } else {
+        0.0
+    };
+    let box_h = GLYPH_H as f32 * scale + GLYPH_H as f32 * scale * 0.65 + extra_h + pad * 2.4;
     let margin = 12.0;
     quads.push(solid_rect(
-        [margin, margin, margin + box_w, margin + box_h],
+        [
+            margin,
+            margin,
+            (margin + box_w).min(w),
+            (margin + box_h).min(h),
+        ],
         PANEL_BG,
     ));
     push_text(
@@ -146,7 +181,11 @@ pub fn build_quads_with_menu(
         margin + pad,
         margin + pad,
         scale,
-        TEXT_WHITE,
+        if story.is_some() {
+            TEXT_ACCENT
+        } else {
+            TEXT_WHITE
+        },
     );
     push_text(
         &mut quads,
@@ -154,40 +193,171 @@ pub fn build_quads_with_menu(
         margin + pad,
         margin + pad + GLYPH_H as f32 * scale + pad * 0.5,
         scale * 0.65,
-        if muted { TEXT_ACCENT } else { TEXT_MUTED },
+        if story.is_none() && muted {
+            TEXT_ACCENT
+        } else {
+            TEXT_MUTED
+        },
     );
-
-    if let Some(view) = menu {
-        push_menu_panel(&mut quads, view, w, h, scale);
-    } else if let Some((title, sub, bg)) = banner_lines(hud) {
-        let title_scale = scale * 1.6;
-        let sub_scale = scale * 0.85;
-        let title_w = text_width(title, title_scale);
-        let sub_w = text_width(sub, sub_scale);
-        let bw = title_w.max(sub_w) + pad * 4.0;
-        let bh = GLYPH_H as f32 * title_scale + GLYPH_H as f32 * sub_scale + pad * 3.5;
-        let left = ((w - bw) * 0.5).max(0.0);
-        let top = ((h - bh) * 0.5).max(0.0);
-        quads.push(solid_rect([left, top, left + bw, top + bh], bg));
-        push_text(
-            &mut quads,
-            title,
-            left + (bw - title_w) * 0.5,
-            top + pad * 1.2,
-            title_scale,
-            TEXT_ACCENT,
-        );
+    if let Some(sub) = sub_hint {
         push_text(
             &mut quads,
             sub,
-            left + (bw - sub_w) * 0.5,
-            top + pad * 1.9 + GLYPH_H as f32 * title_scale,
-            sub_scale,
-            TEXT_WHITE,
+            margin + pad,
+            margin + pad + GLYPH_H as f32 * scale + GLYPH_H as f32 * scale * 0.65 + pad * 0.9,
+            (scale * 0.5).max(1.0),
+            TEXT_MUTED,
         );
     }
 
+    if let Some(view) = menu {
+        push_menu_panel(&mut quads, view, w, h, scale);
+    } else if let Some(s) = story
+        && let (Some(title), Some(sub)) = (s.won_title.as_deref(), s.won_subtitle.as_deref())
+    {
+        push_center_banner(&mut quads, title, sub, BANNER_WON, w, h, scale, pad);
+    } else if let Some((title, sub, bg)) = banner_lines(hud) {
+        push_center_banner(&mut quads, title, sub, bg, w, h, scale, pad);
+    }
+
+    if menu.is_none()
+        && let Some(s) = story
+    {
+        push_story_overlays(&mut quads, s, w, h, scale);
+    }
+
     quads
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_center_banner(
+    quads: &mut Vec<OverlayQuad>,
+    title: &str,
+    sub: &str,
+    bg: [f32; 4],
+    w: f32,
+    h: f32,
+    scale: f32,
+    pad: f32,
+) {
+    let title_scale = scale * 1.45;
+    let sub_scale = scale * 0.85;
+    let title_w = text_width(title, title_scale);
+    let sub_w = text_width(sub, sub_scale);
+    let bw = (title_w.max(sub_w) + pad * 4.0).min(w);
+    let bh = GLYPH_H as f32 * title_scale + GLYPH_H as f32 * sub_scale + pad * 3.5;
+    let left = ((w - bw) * 0.5).max(0.0);
+    let top = ((h - bh) * 0.5).max(0.0);
+    quads.push(solid_rect(
+        [left, top, (left + bw).min(w), (top + bh).min(h)],
+        bg,
+    ));
+    push_text(
+        quads,
+        title,
+        left + (bw - title_w).max(0.0) * 0.5,
+        top + pad * 1.2,
+        title_scale,
+        TEXT_ACCENT,
+    );
+    push_text(
+        quads,
+        sub,
+        left + (bw - sub_w).max(0.0) * 0.5,
+        top + pad * 1.9 + GLYPH_H as f32 * title_scale,
+        sub_scale,
+        TEXT_WHITE,
+    );
+}
+
+fn wrap_ascii_lines(text: &str, max_chars: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let next_len = if current.is_empty() {
+            word.len()
+        } else {
+            current.len() + 1 + word.len()
+        };
+        if next_len > max_chars && !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+        }
+        if !current.is_empty() {
+            current.push(' ');
+        }
+        current.push_str(word);
+    }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    lines
+}
+
+fn push_story_overlays(
+    quads: &mut Vec<OverlayQuad>,
+    story: &StoryHudView,
+    w: f32,
+    h: f32,
+    scale: f32,
+) {
+    let pad = 3.5 * scale;
+    let mut bottom_cursor = h - 14.0;
+
+    if let Some(dialogue) = story.dialogue.as_deref() {
+        let text_scale = (scale * 0.72).max(1.0);
+        let max_w = (w - 48.0).max(120.0);
+        let step_px = (GLYPH_STEP as f32 * text_scale).max(1.0);
+        let max_chars = ((max_w - pad * 2.0) / step_px).floor().max(18.0) as usize;
+        let lines = wrap_ascii_lines(dialogue, max_chars);
+        let line_h = GLYPH_H as f32 * text_scale + pad * 0.5;
+        let widest = lines
+            .iter()
+            .map(|l| text_width(l, text_scale))
+            .fold(0.0_f32, f32::max);
+        let bw = (widest + pad * 3.0).min(w - 24.0);
+        let bh = lines.len() as f32 * line_h + pad * 1.8;
+        let left = ((w - bw) * 0.5).max(12.0);
+        let top = (bottom_cursor - bh).max(12.0);
+        quads.push(solid_rect([left, top, left + bw, top + bh], PANEL_BG));
+        quads.push(solid_rect(
+            [left, top, left + bw, (top + 2.0).min(top + bh)],
+            FOCUS_BORDER,
+        ));
+        for (i, line) in lines.iter().enumerate() {
+            let lw = text_width(line, text_scale);
+            push_text(
+                quads,
+                line,
+                left + (bw - lw).max(0.0) * 0.5,
+                top + pad * 1.0 + i as f32 * line_h,
+                text_scale,
+                TEXT_WHITE,
+            );
+        }
+        bottom_cursor = top - 10.0;
+    }
+
+    if let Some(prompt) = story.prompt.as_deref() {
+        let p_scale = (scale * 0.82).max(1.0);
+        let pw = text_width(prompt, p_scale);
+        let bw = (pw + pad * 3.0).min(w - 24.0);
+        let bh = GLYPH_H as f32 * p_scale + pad * 1.8;
+        let left = ((w - bw) * 0.5).max(12.0);
+        let top = (bottom_cursor - bh).max(12.0);
+        quads.push(solid_rect([left, top, left + bw, top + bh], FOCUS_BG));
+        quads.push(solid_rect(
+            [left, top, left + bw, (top + 2.0).min(top + bh)],
+            FOCUS_BORDER,
+        ));
+        push_text(
+            quads,
+            prompt,
+            left + (bw - pw).max(0.0) * 0.5,
+            top + pad * 0.9,
+            p_scale,
+            TEXT_ACCENT,
+        );
+    }
 }
 
 fn push_menu_panel(quads: &mut Vec<OverlayQuad>, view: &MenuView, w: f32, h: f32, base_scale: f32) {

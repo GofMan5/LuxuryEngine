@@ -1,0 +1,217 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "QuietBayBeacon Sculta->glTF"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "stone_arch",
+      "children": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "arch",
+      "mesh": 0
+    },
+    {
+      "name": "moss_cap",
+      "mesh": 1
+    }
+  ],
+  "meshes": [
+    {
+      "name": "arch",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "mode": 4,
+          "material": 0
+        }
+      ]
+    },
+    {
+      "name": "moss_cap",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 4,
+            "NORMAL": 5,
+            "TEXCOORD_0": 6
+          },
+          "indices": 7,
+          "mode": 4,
+          "material": 1
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "arch_basalt",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.07324,
+          0.09463,
+          0.11928,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.94
+      }
+    },
+    {
+      "name": "arch_moss",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.04696,
+          0.11928,
+          0.05497,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.92
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "stone_arch.bin",
+      "byteLength": 30240
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 8496,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8496,
+      "byteLength": 8496,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 16992,
+      "byteLength": 5664,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 22656,
+      "byteLength": 2832,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 25488,
+      "byteLength": 1584,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 27072,
+      "byteLength": 1584,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 28656,
+      "byteLength": 1056,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 29712,
+      "byteLength": 528,
+      "target": 34963
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 708,
+      "type": "VEC3",
+      "min": [
+        -4.895124435424805,
+        0.0,
+        -1.399999976158142
+      ],
+      "max": [
+        4.895124435424805,
+        6.650000095367432,
+        1.399999976158142
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 708,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 708,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 708,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 132,
+      "type": "VEC3",
+      "min": [
+        -2.4000000953674316,
+        6.449999809265137,
+        -0.949999988079071
+      ],
+      "max": [
+        2.4000000953674316,
+        6.829999923706055,
+        0.949999988079071
+      ]
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 132,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 132,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5125,
+      "count": 132,
+      "type": "SCALAR"
+    }
+  ]
+}

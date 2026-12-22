@@ -10,4 +10,5 @@ pub mod play;
 pub use luxury_runtime::play3d;
 pub use luxury_runtime::scene3d_meshes;
 pub mod settings;
+pub mod story;
 pub mod ui_widgets;

@@ -1,0 +1,43 @@
+base = box(5.4, 4.4, 0.65, z0=0.0)
+  | mat("stone_plinth", color=(0.32, 0.35, 0.40), roughness=0.92)
+walls = box(5.0, 4.0, 2.75, z0=0.60)
+  | mat("cabin_wood", color=(0.46, 0.31, 0.21), roughness=0.86)
+
+porch = box(5.0, 1.8, 0.35, z0=0.30)
+  | move(0, -2.8, 0)
+  | mat("porch_deck", color=(0.36, 0.25, 0.17), roughness=0.88)
+
+_rp1 = [(-2.95, 0.0), (0.0, 2.05), (2.95, 0.0)]
+roof = extrude2d(_rp1, -2.6, 2.6)
+  | rot(90, 0, 0)
+  | move(0, 0, 3.25)
+  | mat("cabin_roof", color=(0.18, 0.24, 0.30), roughness=0.72)
+
+porch_roof = box(5.2, 2.1, 0.18)
+  | rot(14, 0, 0)
+  | move(0, -2.85, 2.88)
+  | mat("porch_roof_mat", color=(0.19, 0.25, 0.31), roughness=0.75)
+
+def post(x) = box(0.16, 0.16, 2.22, z0=0.6) | move(x, -3.55, 0)
+porch_posts = post(-2.2) | add(post(2.2))
+  | mat("post_wood", color=(0.28, 0.19, 0.13), roughness=0.88)
+
+chimney = box(0.75, 0.75, 2.5, z0=3.4)
+  | move(1.65, 1.0, 0)
+  | mat("chimney_stone", color=(0.36, 0.36, 0.40), roughness=0.92)
+
+door = box(0.95, 0.16, 1.95, z0=0.62)
+  | move(-0.7, -2.02, 0)
+  | mat("door_red", color=(0.58, 0.21, 0.16), roughness=0.75)
+
+win_front = box(1.15, 0.16, 0.95, z0=1.55)
+  | move(1.1, -2.02, 0)
+  | mat("window_warm", color=(1.0, 0.80, 0.42), emissive=(1.0, 0.72, 0.28), emissive_strength=2.2)
+
+win_side = box(0.16, 1.15, 0.95, z0=1.55)
+  | move(-2.52, 0.0, 0)
+  | mat("window_warm2", color=(1.0, 0.80, 0.42), emissive=(1.0, 0.72, 0.28), emissive_strength=2.0)
+
+porch_lamp = sphere(0.18)
+  | move(-1.55, -2.25, 2.45)
+  | mat("cabin_lamp", color=(1.0, 0.84, 0.46), emissive=(1.0, 0.75, 0.30), emissive_strength=2.8)

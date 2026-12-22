@@ -16,6 +16,7 @@ pub(crate) struct Options {
     pub(crate) simulate_project: bool,
     pub(crate) simulate_game: bool,
     pub(crate) simulate_game3d: bool,
+    pub(crate) simulate_story: bool,
     pub(crate) project: Option<std::path::PathBuf>,
     pub(crate) cook_cache: bool,
     pub(crate) migrate_project: bool,
@@ -38,6 +39,7 @@ impl Options {
                 }
                 "--simulate-game" if !options.simulate_game => options.simulate_game = true,
                 "--simulate-game3d" if !options.simulate_game3d => options.simulate_game3d = true,
+                "--simulate-story" if !options.simulate_story => options.simulate_story = true,
                 "--cook-cache" if !options.cook_cache => options.cook_cache = true,
                 "--migrate-project" if !options.migrate_project => {
                     options.migrate_project = true;
@@ -243,6 +245,25 @@ impl Options {
             {
                 return Err(
                     "--simulate-game3d cannot be combined with GPU, MCP or validation options"
+                        .to_owned(),
+                );
+            }
+        }
+        if options.simulate_story {
+            if options.project.is_none() {
+                return Err("--simulate-story needs --project <root>".to_owned());
+            }
+            if options.smoke
+                || options.runtime_smoke
+                || options.simulate_project
+                || options.simulate_game
+                || options.simulate_game3d
+                || options.backend.is_some()
+                || options.validate_project.is_some()
+                || options.mcp_stdio
+            {
+                return Err(
+                    "--simulate-story cannot be combined with GPU, MCP or other simulate options"
                         .to_owned(),
                 );
             }

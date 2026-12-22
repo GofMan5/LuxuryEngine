@@ -1,0 +1,12 @@
+_pL = box(2.6, 2.8, 5.2) | rot(0, 10, 0) | move(-3.2, 0, 2.2)
+_pR = box(2.6, 2.8, 5.2) | rot(0, -10, 0) | move(3.2, 0, 2.2)
+_top = box(8.0, 2.6, 1.9, z0=3.95)
+_cap = box(5.4, 2.2, 1.1, z0=5.55)
+arch = _pL | add(_pR) | add(_top) | add(_cap)
+  | cut(box(12.0, 12.0, 2.0, z0=-2.0))
+  | bevel(sharp, 0.28, segs=1)
+  | mat("arch_basalt", color=(0.30, 0.34, 0.38), roughness=0.94)
+
+moss_cap = box(4.8, 1.9, 0.38, z0=6.45)
+  | bevel(sharp, 0.14, segs=1)
+  | mat("arch_moss", color=(0.24, 0.38, 0.26), roughness=0.92)

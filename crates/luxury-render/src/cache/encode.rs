@@ -324,6 +324,7 @@ impl GpuRenderCache {
             prepared_meshes.as_ref(),
             size,
             ssao_active,
+            has_terrain,
         )?;
 
         // Depth and optional MSAA color buffer for the main scene pass.

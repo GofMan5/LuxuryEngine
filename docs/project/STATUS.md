@@ -2,6 +2,14 @@
 
 Дата актуального обновления: 2026-12-22. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Текущий срез 3D-движка (2026-12-22, `character-gym` + `quiet-bay-beacon` в `main`)
+
+- **Атомарная публикация обоих пакетов (`f0fcc57`, `b18b2d7`) + чистый `git status`:**
+  - **`f0fcc57` — `character-gym` (AAA Character Stack + Test Gym):** `crates/luxury-runtime/src/{anim/{mod,character_rig,foot_ik,locomotion,root_motion}.rs, world3d/{mod,ragdoll}.rs, play3d.rs, lib.rs}`, `crates/luxury-runtime/tests/character_stack.rs`, `crates/luxury-scene/src/lib.rs`, `apps/player/src/gym.rs`, `apps/player/tests/character_gym_gpu.rs`, `games/character-gym/` (`56` файлов, `1.10 MiB`, `0` >512 KiB, `0` PII/URI issues). Unit: `character_stack` **`4/4`**, `anim` **`4/4`**, `ragdoll` **`1/1`**; GPU `character_gym_gpu`: **Vulkan `5.03s` & DX12 `4.28s` PASS**; `--validate-project` `schema=11 assets=20`.
+  - **`b18b2d7` — `quiet-bay-beacon` + MSAA Terrain depth pass + модульный `story/*`:** `apps/player/src/story.rs` (`959` строк) расщеплён на `apps/player/src/story/{mod,schema,hud,runtime,tests}.rs` (каждый файл сильно `< 500` prod); добавлен постоянный тест `apps/player/tests/quiet_bay_gpu.rs`; `.gitignore` дополнен `**/.luxury/` (cooked cache `2.31 MiB` исключён из Git). Включены `crates/luxury-render/src/{terrain.rs, cache/{encode,prepass_encode}.rs}`, `apps/player/src/{cli,hud,app,app_3d,lib,main}.rs`, `games/quiet-bay-beacon/`. Unit: `luxury-player --lib` **`23/23`**; `--validate-project` `schema=11 assets=19`; `--cook-cache` `17/17 up_to_date`; `--simulate-story` `cells=3/3 locked_refused=1 dup_guarded=1 won_meshes=246 terrain=true water=true restart_clean=true`; GPU `quiet_bay_gpu`: **Vulkan `2.59s` (`color_buckets=775`) & DX12 `5.47s` (`color_buckets=901`) PASS**; native `--smoke` (`8` frames + resize `800×450`): **Vulkan & DX12 PASS**.
+  - **Витрина `docs/media/`:** добавлены сжатые PNG [quiet-bay-beacon-960x540.png](../media/quiet-bay-beacon-960x540.png) (`231.8 KiB`) и [character-gym-960x540.png](../media/character-gym-960x540.png) (`284.5 KiB`), встроены в `README.md` и `README.ru.md` с секцией Playable Demos.
+  - **Финальная проверка:** `./tools/check-docs.ps1` (`24` md, `953` links, `7` json) — **PASS**; `./tools/build.ps1 -Action verify` (все `12` крейтов, `fmt --check`, `clippy -D warnings`, `luxury-headless`) — **PASS**; `luxury-render --lib -- --ignored --test-threads=1` — **Vulkan `12/12` (`12.89s`) & DX12 `12/12` (`14.36s`) PASS**; `openworld_gpu` — **Vulkan `0.60s` & DX12 `1.38s` PASS** (`target/` = **`8.279 GiB`**, `8 889 707 480` B).
+
 ## Текущий срез 3D-движка (2026-12-22, `SoundEventQueue3D → Audio` + First Playable FPS Slice)
 
 - **`apps/player` — Провод `SoundEventQueue3D → Audio::play_at_3d` и изолированный FPS vertical slice (`first_fps_slice`, 2026-12-22):**

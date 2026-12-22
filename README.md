@@ -28,6 +28,25 @@ LuxuryEngine targets a clear 1.0 goal: **an external team can build, edit, packa
   <img src="docs/media/editor-1280x720.png" alt="LuxuryEngine 3D Editor (1280x720, Vulkan)" width="960" />
 </p>
 
+<p align="center">
+  <img src="docs/media/quiet-bay-beacon-960x540.png" alt="Quiet Bay Beacon — Schema 11 Terrain, Water & Story Sidecar (Vulkan)" width="47%" />
+  &nbsp;
+  <img src="docs/media/character-gym-960x540.png" alt="Character Test Gym — 2-Bone Foot IK & Rigged Humanoid (Vulkan)" width="47%" />
+</p>
+
+## Playable Demos
+
+```powershell
+# 1. Quiet Bay Beacon (Schema 11 island, CDLOD terrain, Gerstner water, story.json quests)
+cargo run --release --offline --locked -p luxury-player -- --project games\quiet-bay-beacon --backend vulkan --quality cinematic
+
+# 2. Character Test Gym (Blender 5.3.1 humanoid, locomotion, 2-bone Foot IK, ragdoll: I / T / G / R)
+cargo run --release --offline --locked -p luxury-player -- --project games\character-gym --backend vulkan
+
+# 3. First FPS Vertical Slice (SDK showcase: Prefab3D, raycast_masked, bursts, decals, HudOverlay3D)
+cargo run --release --offline --locked -p luxury-player --example first_fps_slice
+```
+
 ---
 
 ## Architecture

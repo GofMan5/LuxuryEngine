@@ -28,6 +28,25 @@
   <img src="docs/media/editor-1280x720.png" alt="3D-редактор LuxuryEngine (1280x720, Vulkan)" width="960" />
 </p>
 
+<p align="center">
+  <img src="docs/media/quiet-bay-beacon-960x540.png" alt="Quiet Bay Beacon — остров Schema 11, вода и сюжет (Vulkan)" width="47%" />
+  &nbsp;
+  <img src="docs/media/character-gym-960x540.png" alt="Character Test Gym — Foot IK и риггинг персонажа (Vulkan)" width="47%" />
+</p>
+
+## Играбельные демо
+
+```powershell
+# 1. Quiet Bay Beacon (остров Schema 11, CDLOD-террейн, вода Gerstner, квесты story.json)
+cargo run --release --offline --locked -p luxury-player -- --project games\quiet-bay-beacon --backend vulkan --quality cinematic
+
+# 2. Character Test Gym (гуманоид Blender 5.3.1, локомоция, Foot IK, ragdoll: I / T / G / R)
+cargo run --release --offline --locked -p luxury-player -- --project games\character-gym --backend vulkan
+
+# 3. First FPS Vertical Slice (SDK: Prefab3D, raycast_masked, искры, декали, HudOverlay3D)
+cargo run --release --offline --locked -p luxury-player --example first_fps_slice
+```
+
 ---
 
 ## Архитектура

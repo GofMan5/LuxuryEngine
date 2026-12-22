@@ -39,7 +39,7 @@
 | M6 | Решение по scripting на реальном gameplay | M4, M5 | completed decision ([ADR-019](../architecture/ADR.md): Lua отложен, gameplay на Rust) |
 | M7 | Завершённый 3D playable | M4, M5; решение M6 учтено | in progress (`PlaySession3D` в `luxury-runtime`, glTF skin/clip/blend, PBR+shadow, `gltf-walk-project` 10/10 GPU Vulkan/DX12 + 20-цикловый soak + live `--smoke` на `dev-b16c2619fe9641bba7ae4cce26f19052.zip`; 15-мин интерактивный прогон/реальное аудио впереди) |
 | M8 | Кандидат релиза на Windows | M6, M7 | in progress |
-| M9 | Проверенная версия 1.0 | M8 | in progress (`M9.2`/`M9.3` local sync + `0.1.0-rc3` CVE & early-Z fixes verified; external `M9.1` acceptance / `M9.4` publication open) |
+| M9 | Проверенная версия 1.0 | M8 | in progress (`M9.2`/`M9.3` local sync + `0.1.0-rc3` CVE & early-Z fixes verified; [PLAYTEST_CHECKLIST_1.0](PLAYTEST_CHECKLIST_1.0.md) ready; external `M9.1` acceptance / `M9.4` publication open) |
 
 Критический путь 1.0 ([ADR-022](../architecture/ADR.md), [ADR-023](../architecture/ADR.md)): ядро/сцена/MCP (Windows x64, Vulkan > DX12) → 3D-редактирование и runtime UX (M4/M5) → 3D playable (M7) → надёжная Windows-поставка (M8/M9). Отдельная 2D-игра M3 отложена за пределы 1.0. Документация и автоматизация идут вместе с этими срезами, не отдельной финальной фазой.
 

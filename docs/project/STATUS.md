@@ -2,6 +2,22 @@
 
 Дата актуального обновления: 2026-12-22. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Предрелизная синхронизация перед `v0.1.0` (2026-12-22: `v0.1.0-rc4` опубликован + PR #6 слит)
+
+- **Опубликован unsigned prerelease `v0.1.0-rc4` (`source_vcs = 030726874522fd52af01147893dadbf2b9522cb3`):**
+  - **GitHub Actions:** `release.yml` run **`51128375433`** (**PASS**, `12m36s`, после фикса `0307268` с `cargo fetch --locked --target x86_64-pc-windows-msvc`), `ci.yml` runs **`51127456838`** (`2m23s`) и **`51128364456`** (`3m30s`).
+  - **SHA-256 опубликованных ассетов (`4/4` OK, `FORBIDDEN=0`, `18` записей в user zip):**
+    - `LuxuryEngine-0.1.0-rc4-windows-x64.zip` (`14 571 313` B): `2007a2ada96317c1a8ef43ede38e47fdcf1b8f8fd20cd78fc7318904395dc41f`
+    - `LuxuryEngine-0.1.0-rc4-windows-x64-symbols.zip` (`38 960 918` B): `5c18fe67650b746c1877c728af774c61e761b0d362d6409e098e5ad94ba96f29`
+    - `build-manifest.json` (`2 014` B): `68beb6e10ffa7c0d75ef77215fedf619706c6b17e68eda6aea43e8451f51a791`
+    - `RELEASE_NOTES.md` (`RELEASE_NOTES_0.1.0-rc4.md` неизменён): `c342e593c6940e99e49a7d12178e77aea4d706eb7c3e7ddb82ce875a14083538`
+  - **Локальная матрица на скачанных с CI байтах:** `test-archive.ps1` (Vulkan + tamper refusals) **PASS**; `test-package.ps1` (пробелы+кириллица, NTFS ACL RO, `editor-native-smoke`, `server` loopback) — **Headless `17/17`, Vulkan `22/22`, DX12 `22/22` PASS**; `editor --headless-check` **PASS**; `server --smoke-ticks 10` **PASS**; `quiet-bay-beacon` (`--validate-project`, `--simulate-story`, `--smoke` **Vk & DX12**) **PASS**; `character-gym` (`--validate-project`, `--smoke` **Vk & DX12**) **PASS**.
+  - **Описание `v0.1.0-rc3`:** добавлена заметка `[!NOTE]` `Superseded by v0.1.0-rc4` (ассеты не менялись).
+- **Триаж Dependabot PR перед `v0.1.0`:**
+  - **PR #6 (`5beed7a`, MERGED):** `hecs 0.11.2→0.11.4`, `rmcp 3.11.0→3.16.0` (удалил `chrono 0.4.45` / `iana-time-zone`, заменил на `jiff 1.1.1`), `sha2 0.11.1→0.11.3`, `tokio 1.54.1→1.54.2`, `uuid 1.23.1→1.29.3`. Снято последнее исключение `--ignore RUSTSEC-2026-0543` в [audit.yml](../../.github/workflows/audit.yml) (`cargo audit --deny warnings` без исключений); [THIRD_PARTY_NOTICES.md](../architecture/THIRD_PARTY_NOTICES.md) обновлён (`206` внешних крейтов, `0` без лицензии, `0` non-`crates.io`).
+  - **PR #2 (`epaint_default_fonts 0.35→0.38.1`), #3 (`skrifa 0.42.1→0.50.0`), #4 (`egui-wgpu 0.35→0.38.1`), #5 (`egui-winit 0.35→0.38.1`):** отложены до `1.1` (`0.x` breaking / единый пакет `egui`; #4/#5 к тому же failing CI).
+- **Тег `v0.1.0` не создавался** — ожидает ручного плейтеста по [PLAYTEST_CHECKLIST_1.0.md](PLAYTEST_CHECKLIST_1.0.md) и внешних гейтов.
+
 ## Подготовка `v0.1.0-rc4` (2026-12-22, база `a95f2d2`)
 
 - Созданы [RELEASE_NOTES_0.1.0-rc4.md](RELEASE_NOTES_0.1.0-rc4.md), обновлены `CHANGELOG.md`, `README.md`, `README.ru.md` и `ROADMAP.md` (бейдж/ссылка `0.1.0-rc4`). `Cargo.toml` и `Cargo.lock` без изменений с `85d2bc7` (зелёный `audit.yml`).

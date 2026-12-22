@@ -6,14 +6,14 @@
 
 | Срез | Внешних crate'ов | Без поля `license` | GPL-only / AGPL-only | Примечательные лицензии |
 |---|---|---|---|---|
-| Весь workspace (normal+build+dev) | **205** | 0 | 0 | `triple_buffer` (`MPL-2.0`), `epaint_default_fonts` (`OFL-1.1 AND Ubuntu-font-1.0`), `self_cell` (`Apache-2.0 OR GPL-2.0-only`), `unicode-ident` (`Unicode-3.0`), `hexf-parse` (`CC0-1.0`) |
+| Весь workspace (normal+build+dev) | **206** | 0 | 0 | `triple_buffer` (`MPL-2.0`), `epaint_default_fonts` (`OFL-1.1 AND Ubuntu-font-1.0`), `self_cell` (`Apache-2.0 OR GPL-2.0-only`), `unicode-ident` (`Unicode-3.0`), `hexf-parse` (`CC0-1.0`), `jiff` (`Unlicense OR MIT`) |
 | `luxury-player` (normal+build) | **173** | 0 | 0 | `triple_buffer 9.0.1` (`MPL-2.0`), `unicode-ident 1.0.27`, `hexf-parse 0.2.1`; **без** `epaint_default_fonts` |
 | `luxury-editor` (normal+build) | **196** | 0 | 0 | `egui-wgpu`/`egui-winit 0.35.0` (`MIT OR Apache-2.0`), `epaint_default_fonts 0.35.0` (`(MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0`), `self_cell 1.3.0` (`Apache-2.0 OR GPL-2.0-only`, выбирается `Apache-2.0`) |
 | `luxury-core` | **0** | — | — | Только Rust `std` |
 
 ## Прямые внешние зависимости workspace (20 крейтов, офлайн `cargo metadata`)
 
-Проверено 2026-12-22 через `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1` по [Cargo.lock](../../Cargo.lock) (`0` git / не-`crates.io` источников, `0` отсутствующих полей `license`; `serde` `1.0.229 → 1.0.230`, `serde_json` `1.0.154 → 1.0.157`, `pin-project-lite` `0.2.18 → 0.2.19` для закрытия `RUSTSEC-2026-0649/0650/0659` и yanked-предупреждений).
+Проверено 2026-12-22 через `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1` по [Cargo.lock](../../Cargo.lock) (`0` git / не-`crates.io` источников, `0` отсутствующих полей `license`; после Dependabot PR #6: `hecs 0.11.2 → 0.11.4`, `rmcp 3.11.0 → 3.16.0` (убрал `chrono 0.4.45` / `RUSTSEC-2026-0543`, заменён на `jiff 1.1.1`), `sha2 0.11.1 → 0.11.3`, `tokio 1.54.1 → 1.54.2`, `uuid 1.23.1 → 1.29.3`).
 
 | Крейт | Версия | SPDX-лицензия |
 |---|---|---|
@@ -24,17 +24,17 @@
 | `egui-winit` | `0.35.0` | `MIT OR Apache-2.0` |
 | `epaint_default_fonts` | `0.35.0` | `(MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0` |
 | `glam` | `0.30.10` | `MIT OR Apache-2.0` |
-| `hecs` | `0.11.2` | `MIT OR Apache-2.0` |
+| `hecs` | `0.11.4` | `MIT OR Apache-2.0` |
 | `image` | `0.25.10` | `MIT OR Apache-2.0` |
 | `kira` | `0.12.6` | `MIT OR Apache-2.0` |
 | `pollster` | `0.4.0` | `Apache-2.0/MIT` |
-| `rmcp` | `3.11.0` | `Apache-2.0` |
+| `rmcp` | `3.16.0` | `Apache-2.0` |
 | `serde` | `1.0.230` | `MIT OR Apache-2.0` |
 | `serde_json` | `1.0.157` | `MIT OR Apache-2.0` |
-| `sha2` | `0.11.1` | `MIT OR Apache-2.0` |
+| `sha2` | `0.11.3` | `MIT OR Apache-2.0` |
 | `skrifa` | `0.42.1` | `MIT OR Apache-2.0` |
-| `tokio` | `1.54.1` | `MIT` |
-| `uuid` | `1.23.1` | `Apache-2.0 OR MIT` |
+| `tokio` | `1.54.2` | `MIT` |
+| `uuid` | `1.29.3` | `Apache-2.0 OR MIT` |
 | `wgpu` | `29.0.4` | `MIT OR Apache-2.0` |
 | `winit` | `0.30.13` | `Apache-2.0` |
 

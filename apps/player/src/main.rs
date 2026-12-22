@@ -157,7 +157,20 @@ fn main() -> AppResult<()> {
     let (sprites, camera, play) = if let Some(root) = &options.project {
         let project = luxury_scene::load_project(root).map_err(|e| format!("--project: {e}"))?;
         if let Some(scene) = &project.scene.scene3d {
-            let session = luxury_player::play3d::PlaySession3D::new(scene)?;
+            let mut session = luxury_player::play3d::PlaySession3D::new(scene)?;
+            let gym = luxury_player::gym::CharacterGymRuntime::load_optional(
+                root,
+                session.world(),
+                &project.models,
+            )?;
+            if let Some(g) = gym.as_ref() {
+                session.set_hide_trigger_boxes(true);
+                session.set_pose_override(
+                    Some(g.rig.mesh_pose_for(g.asset_id)),
+                    Some(g.rig.facing_yaw()),
+                );
+                eprintln!("event=gym_loaded title={:?}", g.title);
+            }
             session.prewarm(&project.models);
             let initial = session.frame(&project.models, 16.0 / 9.0)?;
             eprintln!(
@@ -167,6 +180,7 @@ fn main() -> AppResult<()> {
             );
             native_3d = Some(NativePlay3D {
                 session,
+                gym,
                 models: Arc::new(project.models),
                 audio: project.audio,
                 hud_scene: hud::initial_scene(),

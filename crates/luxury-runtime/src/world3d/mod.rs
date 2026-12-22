@@ -56,7 +56,7 @@ pub use heightfield::HeightfieldCollider;
 pub use joints::{Joint3D, JointId, JointKind, StructuralGraph, StructuralNode};
 pub use materials::Material3D;
 pub use origin::FloatingOrigin;
-pub use ragdoll::{RagdollBoneDef, RagdollInstance};
+pub use ragdoll::{RagdollBoneDef, RagdollInstance, RagdollLimits};
 pub use solver::MAX_FALL_SPEED;
 pub use trimesh::StaticTriangleMeshCollider;
 pub use vehicle::{
@@ -275,7 +275,10 @@ pub struct World3D {
     spawned_ids: Vec<Uuid>,
     spawn_counter: u64,
     scene_lights: Vec<SceneLight3DDocument>,
+    authored_scene_lights: Vec<SceneLight3DDocument>,
     atmosphere: Option<Atmosphere3DDocument>,
+    authored_atmosphere: Option<Atmosphere3DDocument>,
+    authored_light: Option<Vec3>,
     audio_emitters: Vec<AudioEmitter3DDocument>,
     contact_cache: BTreeMap<(Uuid, Uuid), solver::CachedManifoldImpulses>,
     pub(super) spatial: SpatialIndex,
@@ -322,7 +325,10 @@ impl Default for World3D {
             spawned_ids: Vec::new(),
             spawn_counter: 0,
             scene_lights: Vec::new(),
+            authored_scene_lights: Vec::new(),
             atmosphere: None,
+            authored_atmosphere: None,
+            authored_light: None,
             audio_emitters: Vec::new(),
             contact_cache: BTreeMap::new(),
             spatial: SpatialIndex::default(),
@@ -477,8 +483,11 @@ impl World3D {
             }
             world.light = Some(direction.normalize());
         }
+        world.authored_light = world.light;
         world.scene_lights = scene.lights.clone();
+        world.authored_scene_lights = scene.lights.clone();
         world.atmosphere = scene.atmosphere;
+        world.authored_atmosphere = scene.atmosphere;
         world.audio_emitters = scene.audio_emitters.clone();
         if let Some(origin) = scene.world_origin {
             world.floating_origin =
@@ -588,8 +597,31 @@ impl World3D {
         &self.scene_lights
     }
 
+    pub fn scene_lights_mut(&mut self) -> &mut Vec<SceneLight3DDocument> {
+        &mut self.scene_lights
+    }
+
+    pub fn set_light(&mut self, direction: Option<Vec3>) {
+        self.light = direction.and_then(|d| {
+            let n = d.normalize_or_zero();
+            (n.is_finite() && n.length_squared() > 0.5).then_some(n)
+        });
+    }
+
     pub fn atmosphere(&self) -> Option<Atmosphere3DDocument> {
         self.atmosphere
+    }
+
+    pub fn set_atmosphere(&mut self, atmosphere: Option<Atmosphere3DDocument>) {
+        self.atmosphere = atmosphere;
+    }
+
+    pub fn set_status(&mut self, status: GameStatus) {
+        self.status = status;
+    }
+
+    pub fn set_goals_collected(&mut self, collected: u32) {
+        self.goals_collected = collected;
     }
 
     pub fn audio_emitters(&self) -> &[AudioEmitter3DDocument] {
@@ -718,6 +750,7 @@ impl World3D {
             if body.active
                 && other.active
                 && (body.dynamic || other.dynamic)
+                && body.collision_filter.interacts(other.collision_filter)
                 && obb::bodies_overlap(&body, other)
             {
                 return Err(World3DError::InitialOverlap(id, *other_id));
@@ -773,6 +806,63 @@ impl World3D {
 
     pub fn character_id(&self) -> Option<Uuid> {
         self.character.map(|character| character.id)
+    }
+
+    pub fn character_speed(&self) -> Option<f32> {
+        self.character.map(|character| character.speed)
+    }
+
+    /// Removes a body directly without touching authored spawn lists (used for ragdoll despawn).
+    pub fn remove_body_raw(&mut self, id: Uuid) -> Option<Body3D> {
+        let removed = self.bodies.remove(&id);
+        if removed.is_some() {
+            self.spatial.invalidate();
+        }
+        removed
+    }
+
+    /// Sets a body's canonical pose and linear/angular velocity (e.g. ragdoll exit / reset).
+    pub fn set_body_pose_and_velocity(
+        &mut self,
+        id: Uuid,
+        position: [f32; 3],
+        rotation: Quat,
+        velocity: [f32; 3],
+    ) -> Result<(), World3DError> {
+        if !bounded(position)
+            || !rotation.is_finite()
+            || velocity
+                .iter()
+                .any(|v| !v.is_finite() || v.abs() > MAX_SPEED)
+        {
+            return Err(World3DError::InvalidSpeed);
+        }
+        let body = self
+            .bodies
+            .get_mut(&id)
+            .ok_or(World3DError::UnknownBody(id))?;
+        let rot = if rotation.length_squared() > 1e-12 {
+            rotation.normalize()
+        } else {
+            Quat::IDENTITY
+        };
+        body.set_pose(Vec3::from(position), rot);
+        body.velocity = velocity;
+        body.angular_velocity = [0.0; 3];
+        body.wake();
+        self.spatial.invalidate();
+        if self.character.is_some_and(|c| c.id == id) {
+            self.vertical_velocity = velocity[1];
+        }
+        Ok(())
+    }
+
+    /// Sets the character's logical facing direction in the horizontal XZ plane.
+    pub fn set_character_facing(&mut self, dir: Vec3) {
+        let xz = Vec3::new(dir.x, 0.0, dir.z);
+        if xz.is_finite() && xz.length_squared() > 1e-8 {
+            self.facing = xz.normalize();
+        }
     }
 
     pub fn is_grounded(&self) -> bool {
@@ -860,6 +950,9 @@ impl World3D {
         self.status = GameStatus::Playing;
         self.goals_collected = 0;
         self.tick = 0;
+        self.light = self.authored_light;
+        self.scene_lights = self.authored_scene_lights.clone();
+        self.atmosphere = self.authored_atmosphere;
         self.spatial.dirty = true;
         Ok(())
     }

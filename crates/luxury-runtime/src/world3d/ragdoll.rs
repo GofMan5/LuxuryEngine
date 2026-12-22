@@ -1,13 +1,30 @@
 //! Articulated Ragdoll builder binding skeleton joints to cone-limited `Capsule` rigid bodies
-//! with self-collision masking and live write-back to GPU skinning matrices.
+//! with self-collision masking, zero-error joint anchors, velocity clamping, clean despawn,
+//! and live write-back to GPU skinning matrices / posed world transforms.
 
 use super::{
     CollisionFilter, World3D, World3DError,
     body::Body3D,
     joints::{Joint3D, JointId, JointKind},
 };
-use crate::{Mat4, Vec3};
+use crate::{Mat4, Quat, Vec3};
 use luxury_scene::{ColliderShape3D, Uuid};
+
+/// Stability bounds enforced on ragdoll bodies during activation and stepping.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RagdollLimits {
+    pub max_linear_speed_mps: f32,
+    pub max_angular_speed_rad_s: f32,
+}
+
+impl Default for RagdollLimits {
+    fn default() -> Self {
+        Self {
+            max_linear_speed_mps: 25.0,
+            max_angular_speed_rad_s: 16.0,
+        }
+    }
+}
 
 /// Bone-to-capsule descriptor for creating a physics ragdoll.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,9 +44,24 @@ pub struct RagdollInstance {
     pub joint_ids: Vec<JointId>,
 }
 
+fn clamp_vec3_len(v: [f32; 3], max_len: f32) -> [f32; 3] {
+    let vec = Vec3::from(v);
+    if !vec.is_finite() {
+        return [0.0; 3];
+    }
+    let len_sq = vec.length_squared();
+    let limit = max_len.max(0.0);
+    if len_sq > limit * limit && len_sq > 1e-12 {
+        (vec * (limit / len_sq.sqrt())).to_array()
+    } else {
+        vec.to_array()
+    }
+}
+
 impl World3D {
     /// Spawns connected capsule bodies and cone-limited [`JointKind::BallSocket`] constraints
-    /// initialized cleanly from `bone_world_transforms` and `initial_velocity`.
+    /// initialized cleanly from `bone_world_transforms` and `initial_velocity` with zero initial
+    /// anchor separation (preventing joint explosions on lateral bones like thighs/arms).
     pub fn spawn_ragdoll(
         &mut self,
         bones: &[RagdollBoneDef],
@@ -37,21 +69,39 @@ impl World3D {
         initial_velocity: [f32; 3],
     ) -> Result<RagdollInstance, World3DError> {
         let mut created_bones = Vec::with_capacity(bones.len());
+        let mut created_poses: Vec<(Vec3, Quat)> = Vec::with_capacity(bones.len());
         let mut joint_ids = Vec::new();
         // Self-collision bitmask prevents adjacent ragdoll capsules exploding on spawn.
         let ragdoll_filter = CollisionFilter {
             layer: 1 << 8,
             mask: !(1 << 8),
         };
+        let init_v = clamp_vec3_len(
+            initial_velocity,
+            RagdollLimits::default().max_linear_speed_mps,
+        );
+        let base_nonce = (self.spawn_counter.wrapping_add(1) as u128) << 32;
 
         for (bi, def) in bones.iter().enumerate() {
             let xform = bone_world_transforms
                 .get(def.joint_index)
                 .copied()
                 .unwrap_or(Mat4::IDENTITY);
-            let (_, rot, pos) = xform.to_scale_rotation_translation();
+            let (_, raw_rot, raw_pos) = xform.to_scale_rotation_translation();
+            let pos = if raw_pos.is_finite() {
+                raw_pos
+            } else {
+                Vec3::ZERO
+            };
+            let rot = if raw_rot.is_finite() && raw_rot.length_squared() > 1e-12 {
+                raw_rot.normalize()
+            } else {
+                Quat::IDENTITY
+            };
             let id = Uuid::from_u128(
-                0x00FA_9D01_0000_0000_u128 + ((self.bodies.len() + bi + 1) as u128),
+                0x00FA_9D01_0000_0000_0000_0000_u128
+                    .wrapping_add(base_nonce)
+                    .wrapping_add((self.bodies.len() + bi + 1) as u128),
             );
             let mut body = Body3D::dynamic_box(
                 pos.to_array(),
@@ -63,31 +113,39 @@ impl World3D {
             )
             .with_mass_kg(def.mass_kg.max(0.5));
             body.shape = ColliderShape3D::Capsule;
-            body.rotation = rot.normalize();
-            body.velocity = initial_velocity;
+            body.rotation = rot;
+            body.velocity = init_v;
+            body.angular_velocity = [0.0; 3];
             body.collision_filter = ragdoll_filter;
             body.sync_aabb();
             body.recompute_mass_properties();
             self.insert(id, body)?;
             created_bones.push((def.joint_index, id));
+            created_poses.push((pos, rot));
         }
+        self.spawn_counter = self.spawn_counter.wrapping_add(1);
 
         for (bi, def) in bones.iter().enumerate() {
             if let Some(p_idx) = def.parent_bone
                 && let (Some(&(_, child_id)), Some(&(_, parent_id))) =
                     (created_bones.get(bi), created_bones.get(p_idx))
+                && let (Some(&(child_pos, child_rot)), Some(&(parent_pos, parent_rot))) =
+                    (created_poses.get(bi), created_poses.get(p_idx))
             {
-                let child_y = def.half_length.max(0.08);
-                let parent_y = bones[p_idx].half_length.max(0.08);
+                // Anchor at the child's proximal cap in world space, projected into BOTH bodies'
+                // local frames so the constraint starts at zero positional error for arms/legs/spine.
+                let anchor_a_local = Vec3::new(0.0, def.half_length.max(0.08), 0.0);
+                let anchor_world = child_pos + child_rot * anchor_a_local;
+                let anchor_b_local = parent_rot.conjugate() * (anchor_world - parent_pos);
                 let next_jid = JointId(self.joints.iter().map(|j| j.id.0).max().unwrap_or(0) + 1);
                 let jid = self.add_joint(Joint3D {
                     id: next_jid,
                     body_a: child_id,
                     body_b: Some(parent_id),
-                    anchor_a: [0.0, child_y, 0.0],
-                    anchor_b: [0.0, -parent_y, 0.0],
+                    anchor_a: anchor_a_local.to_array(),
+                    anchor_b: anchor_b_local.to_array(),
                     kind: JointKind::BallSocket {
-                        max_cone_rad: Some(def.cone_limit_rad),
+                        max_cone_rad: Some(def.cone_limit_rad.clamp(0.05, std::f32::consts::PI)),
                         axis_a: Vec3::Y,
                         axis_b: Vec3::Y,
                     },
@@ -105,6 +163,36 @@ impl World3D {
             bones: created_bones,
             joint_ids,
         })
+    }
+
+    /// Removes all rigid bodies and joints belonging to `ragdoll` from this world.
+    pub fn despawn_ragdoll(&mut self, ragdoll: &RagdollInstance) {
+        for &jid in &ragdoll.joint_ids {
+            self.remove_joint(jid);
+        }
+        for &(_, body_id) in &ragdoll.bones {
+            self.remove_body_raw(body_id);
+        }
+    }
+
+    /// Clamps linear/angular speeds and eliminates non-finite values across all ragdoll capsules.
+    pub fn clamp_ragdoll_velocities(&mut self, ragdoll: &RagdollInstance, limits: RagdollLimits) {
+        for &(_, body_id) in &ragdoll.bones {
+            if let Some(body) = self.bodies.get_mut(&body_id) {
+                if !body.position.iter().all(|v| v.is_finite())
+                    || !body.rotation.is_finite()
+                    || body.rotation.length_squared() <= 1e-12
+                {
+                    body.velocity = [0.0; 3];
+                    body.angular_velocity = [0.0; 3];
+                    body.rotation = Quat::IDENTITY;
+                    continue;
+                }
+                body.velocity = clamp_vec3_len(body.velocity, limits.max_linear_speed_mps);
+                body.angular_velocity =
+                    clamp_vec3_len(body.angular_velocity, limits.max_angular_speed_rad_s);
+            }
+        }
     }
 }
 
@@ -130,6 +218,30 @@ impl RagdollInstance {
                 out[joint_idx] = (world_m * inv_b).to_cols_array_2d();
             }
         }
+    }
+
+    /// Writes solved ragdoll capsule transforms into `out_worlds` (model-local space defined by
+    /// `root_world_inv`) so existing `MeshPose` + `BoneMat3x4` SSBO rendering works seamlessly.
+    pub fn write_bone_worlds(
+        &self,
+        world: &World3D,
+        root_world_inv: Mat4,
+        out_worlds: &mut [Mat4],
+    ) -> bool {
+        let mut all_finite = true;
+        for &(joint_idx, body_id) in &self.bones {
+            if let (Some(slot), Some(body)) = (out_worlds.get_mut(joint_idx), world.body(body_id)) {
+                let pos = Vec3::from(body.position);
+                let rot = body.rotation;
+                if !pos.is_finite() || !rot.is_finite() {
+                    all_finite = false;
+                    continue;
+                }
+                let bone_w = Mat4::from_rotation_translation(rot.normalize(), pos);
+                *slot = root_world_inv * bone_w;
+            }
+        }
+        all_finite
     }
 }
 

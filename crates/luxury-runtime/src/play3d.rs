@@ -76,6 +76,9 @@ pub struct PlaySession3D {
     terrain_doc: Option<Arc<TerrainDocument>>,
     primary_water: Option<WaterVolumeDocument>,
     day_night: Option<DayNightParams>,
+    hide_trigger_boxes: bool,
+    pose_override: Option<(MeshPose, Option<f32>)>,
+    extra_debug_boxes: Vec<OrientedBox3>,
     render_cache: Arc<Mutex<ModelRenderCache>>,
 }
 
@@ -119,8 +122,51 @@ impl PlaySession3D {
             terrain_doc: scene.terrain.clone().map(Arc::new),
             primary_water: scene.waters.first().cloned(),
             day_night: None,
+            hide_trigger_boxes: false,
+            pose_override: None,
+            extra_debug_boxes: Vec::new(),
             render_cache: Arc::new(Mutex::new(ModelRenderCache::new())),
         })
+    }
+
+    /// Overrides the character's presented pose & yaw (used by `CharacterLocomotionRig` / Ragdoll).
+    pub fn set_pose_override(&mut self, pose: Option<MeshPose>, yaw: Option<f32>) {
+        self.pose_override = pose.map(|p| (p, yaw));
+    }
+
+    /// Supplies extra world-space debug gizmo boxes (foot IK rays, hit normals, root motion arrow).
+    pub fn set_extra_debug_boxes(&mut self, boxes: Vec<OrientedBox3>) {
+        self.extra_debug_boxes = boxes;
+    }
+
+    /// Advances world physics with a caller-supplied step without advancing internal `Locomotion`.
+    pub fn step_physics_only(&mut self, elapsed: Duration, input: Move3D) -> StepPlan {
+        self.jump_pending |= input.jump;
+        self.interact_pending |= input.interact;
+        self.clock.advance(elapsed)
+    }
+
+    /// Consumes a queued jump edge if pending.
+    pub fn take_jump_pending(&mut self) -> bool {
+        std::mem::take(&mut self.jump_pending)
+    }
+
+    /// Updates orbit camera smoothly onto the given target point (e.g. character or ragdoll pelvis).
+    pub fn update_orbit_target(&mut self, target: Vec3, dt: Duration) {
+        if let Some(follow) = &mut self.follow {
+            let char_id = self.character;
+            let world = &self.world;
+            follow.update_with_occlusion(target, dt, |origin, dir, max_dist| {
+                world
+                    .raycast(origin.to_array(), dir.to_array(), max_dist, Some(char_id))
+                    .map(|hit| hit.distance)
+            });
+        }
+    }
+
+    /// Replaces the orbit camera directly (used by offscreen verification captures).
+    pub fn set_orbit_camera(&mut self, camera: Option<OrbitCamera3D>) {
+        self.follow = camera;
     }
 
     pub fn set_day_night_cycle(&mut self, params: Option<DayNightParams>) {
@@ -141,6 +187,10 @@ impl PlaySession3D {
         }
     }
 
+    pub fn set_hide_trigger_boxes(&mut self, hide: bool) {
+        self.hide_trigger_boxes = hide;
+    }
+
     pub fn camera_lag(&self) -> Option<f32> {
         let target = self.position().ok()?;
         self.follow.as_ref().map(|follow| follow.lag(target))
@@ -148,6 +198,9 @@ impl PlaySession3D {
 
     pub fn world(&self) -> &World3D {
         &self.world
+    }
+    pub fn world_mut(&mut self) -> &mut World3D {
+        &mut self.world
     }
     pub fn yaw(&self) -> f32 {
         self.yaw.get()
@@ -292,7 +345,14 @@ fn assemble_play_frame(
     let mut boxes_vec: Vec<OrientedBox3> = snapshot
         .bodies
         .iter()
-        .filter(|(_, body)| body.asset.is_none() || snapshot.debug_bounds)
+        .filter(|(_, body)| {
+            if snapshot.debug_bounds {
+                true
+            } else {
+                // Hide untextured ragdoll capsule placeholders during normal play so the skinned mesh shines.
+                body.asset.is_none() && body.collision_filter.layer != (1 << 8)
+            }
+        })
         .map(|&(id, body)| OrientedBox3 {
             center: body.position,
             half_extents: body.effective_half_extents(),
@@ -411,7 +471,9 @@ impl PlaySession3D {
         let bodies: Vec<(Uuid, Body3D)> = self
             .world
             .bodies()
-            .filter(|(_, body)| body.active)
+            .filter(|(id, body)| {
+                body.active || (self.pose_override.is_some() && *id == self.character)
+            })
             .collect();
         let active_triggers: Vec<(Aabb3, TriggerKind3D)> = self
             .world
@@ -419,34 +481,46 @@ impl PlaySession3D {
             .filter(|(_, trigger)| trigger.active)
             .map(|(_, trigger)| (trigger.aabb, trigger.kind))
             .collect();
-        let volumes: Vec<Box3> = active_triggers
-            .iter()
-            .map(|&(aabb, kind)| Box3 {
-                min: aabb.min,
-                max: aabb.max,
-                tint: match kind {
-                    TriggerKind3D::Goal => [1.0, 0.85, 0.0, 0.65],
-                    TriggerKind3D::Hazard => [1.0, 0.0, 0.7, 0.65],
-                    TriggerKind3D::Interactive => [0.15, 0.85, 1.0, 0.65],
-                    TriggerKind3D::Zone => [0.45, 0.85, 0.35, 0.35],
-                },
-            })
-            .collect();
-        let walk = self
-            .world
-            .body(self.character)
-            .and_then(|body| body.asset)
-            .and_then(|binding| models.iter().find(|asset| asset.id == binding.asset_id))
-            .and_then(|asset| asset.model.animations.first().map(|clip| (asset, clip)));
-        let pose = walk.map(|(asset, clip)| {
-            self.locomotion.pose(
-                &asset.model,
-                asset.id,
-                None,
-                clip,
-                self.world.hud().tick as f32 * STEP.as_secs_f32(),
+        let volumes: Vec<Box3> = if self.hide_trigger_boxes && !debug_bounds {
+            Vec::new()
+        } else {
+            active_triggers
+                .iter()
+                .map(|&(aabb, kind)| Box3 {
+                    min: aabb.min,
+                    max: aabb.max,
+                    tint: match kind {
+                        TriggerKind3D::Goal => [1.0, 0.85, 0.0, 0.65],
+                        TriggerKind3D::Hazard => [1.0, 0.0, 0.7, 0.65],
+                        TriggerKind3D::Interactive => [0.15, 0.85, 1.0, 0.65],
+                        TriggerKind3D::Zone => [0.45, 0.85, 0.35, 0.35],
+                    },
+                })
+                .collect()
+        };
+        let (pose, yaw) = if let Some((override_pose, override_yaw)) = self.pose_override.as_ref() {
+            (
+                Some(override_pose.clone()),
+                override_yaw.unwrap_or_else(|| self.yaw()),
             )
-        });
+        } else {
+            let walk = self
+                .world
+                .body(self.character)
+                .and_then(|body| body.asset)
+                .and_then(|binding| models.iter().find(|asset| asset.id == binding.asset_id))
+                .and_then(|asset| asset.model.animations.first().map(|clip| (asset, clip)));
+            let p = walk.map(|(asset, clip)| {
+                self.locomotion.pose(
+                    &asset.model,
+                    asset.id,
+                    None,
+                    clip,
+                    self.world.hud().tick as f32 * STEP.as_secs_f32(),
+                )
+            });
+            (p, self.yaw())
+        };
         let mut atmosphere = self.world.atmosphere().map(|a| AtmosphereParams {
             sky_zenith: a.sky_zenith,
             sky_horizon: a.sky_horizon,
@@ -506,7 +580,13 @@ impl PlaySession3D {
             trigger_lights: active_triggers,
             scene_lights: self.world.scene_lights().to_vec(),
             particles,
-            decal_boxes: self.decals.emit_boxes(),
+            decal_boxes: if self.extra_debug_boxes.is_empty() {
+                self.decals.emit_boxes()
+            } else {
+                let mut combined = self.decals.emit_boxes();
+                combined.extend(self.extra_debug_boxes.iter().copied());
+                combined
+            },
             atmosphere,
             terrain,
             foliage,
@@ -516,7 +596,7 @@ impl PlaySession3D {
             view,
             lighting,
             aspect,
-            yaw: self.yaw(),
+            yaw,
             pose,
             has_light,
             debug_bounds,

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "project_id": "e318162e-a843-5f73-8bd8-5d07268a188c",
+  "name": "Character Test Gym",
+  "startup_scene": "main.scene.json",
+  "assets": [
+    {
+      "id": "235ed99d-4eb6-52e2-99c2-a83a63ab9bb2",
+      "path": "assets/humanoid.gltf"
+    },
+    {
+      "id": "8a8857d8-8f14-5076-b566-ce408be0566d",
+      "path": "assets/floor_grid.gltf"
+    },
+    {
+      "id": "1e32fb69-e7b9-5253-bc6a-52dec354f6d1",
+      "path": "assets/stair_1.gltf"
+    },
+    {
+      "id": "7c733190-95f6-5f7d-8e0d-2380dec59df3",
+      "path": "assets/stair_2.gltf"
+    },
+    {
+      "id": "15733abf-689e-5ee8-b2a9-4f135ac5a860",
+      "path": "assets/stair_3.gltf"
+    },
+    {
+      "id": "451237d8-1215-5215-a6cd-17f007caa9b9",
+      "path": "assets/stair_4.gltf"
+    },
+    {
+      "id": "ee5288d3-d62c-5835-839e-900d5622c65d",
+      "path": "assets/stair_landing.gltf"
+    },
+    {
+      "id": "fda4e54c-a0d2-5a44-8218-6f1b527d200a",
+      "path": "assets/ramp_ok.gltf"
+    },
+    {
+      "id": "dae54c1b-aab1-59b2-8fee-dde4cccb5e3d",
+      "path": "assets/ramp_steep.gltf"
+    },
+    {
+      "id": "3481ee1e-d86c-580d-89a0-23870be6cfe5",
+      "path": "assets/crate_wood.gltf"
+    },
+    {
+      "id": "c81a7337-dec4-5f2f-8dba-5e74cd16fc2d",
+      "path": "assets/cube_metal.gltf"
+    },
+    {
+      "id": "968816de-b52f-55b1-9152-0433e733cdd8",
+      "path": "assets/ball_rubber.gltf"
+    },
+    {
+      "id": "8d42ffb1-6136-5a4a-aa63-9935fbb8d484",
+      "path": "assets/stone_1.gltf"
+    },
+    {
+      "id": "5670d301-a5e9-5f40-9dc3-c81a7c7afdd3",
+      "path": "assets/stone_2.gltf"
+    },
+    {
+      "id": "55deb3ed-f5e6-5c52-ac6f-7d0f982c897b",
+      "path": "assets/stone_3.gltf"
+    },
+    {
+      "id": "e106ba22-6261-5aec-a0a7-38a7b3b48f78",
+      "path": "assets/stone_4.gltf"
+    },
+    {
+      "id": "8dc2b9fc-5e41-5635-bac2-1fe01a968b8e",
+      "path": "assets/stone_5.gltf"
+    },
+    {
+      "id": "2af67925-4faf-53ac-bc66-188628a79690",
+      "path": "assets/stone_6.gltf"
+    },
+    {
+      "id": "b6cbccb5-8b7e-5d64-9fe2-ba3177b77322",
+      "path": "assets/stone_7.gltf"
+    },
+    {
+      "id": "b611b6cf-db45-5253-8720-c27923badb38",
+      "path": "assets/stone_8.gltf"
+    }
+  ]
+}

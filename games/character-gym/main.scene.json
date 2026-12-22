@@ -1,0 +1,728 @@
+{
+  "schema_version": 11,
+  "id": "295fc3e7-1095-51b7-9d13-94801dd22d07",
+  "name": "Character Test Gym",
+  "entities": [],
+  "scene3d": {
+    "character": "76ffc1a7-cf4f-5a6a-be71-72a0cdc0cd81",
+    "speed": 4.6,
+    "gravity": 9.80665,
+    "camera": {
+      "eye": [
+        3.2,
+        3.0,
+        -13.2
+      ],
+      "forward": [
+        -0.3,
+        -0.22,
+        0.93
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "fov_y": 55.0,
+      "near": 0.1,
+      "far": 200.0
+    },
+    "light": {
+      "direction": [
+        -0.45,
+        -0.78,
+        0.42
+      ]
+    },
+    "bodies": [
+      {
+        "id": "e3e5ef5b-8c50-5d05-bd20-78f610fc2820",
+        "name": "GymFloor",
+        "center": [
+          0.0,
+          -0.5,
+          0.0
+        ],
+        "half_extents": [
+          22.0,
+          0.5,
+          22.0
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "8a8857d8-8f14-5076-b566-ce408be0566d",
+          "node": 0
+        },
+        "material": "concrete"
+      },
+      {
+        "id": "76ffc1a7-cf4f-5a6a-be71-72a0cdc0cd81",
+        "name": "TestHumanoid",
+        "center": [
+          0.0,
+          0.9,
+          -8.0
+        ],
+        "half_extents": [
+          0.32,
+          0.9,
+          0.32
+        ],
+        "dynamic": true,
+        "shape": "capsule",
+        "asset": {
+          "asset_id": "235ed99d-4eb6-52e2-99c2-a83a63ab9bb2",
+          "node": 21
+        },
+        "material": "character",
+        "mass_kg": 75.0,
+        "tags": [
+          "player",
+          "humanoid"
+        ]
+      },
+      {
+        "id": "13befddd-3ae1-5af9-8f6f-6e4684666656",
+        "name": "StairStep_1_15cm",
+        "center": [
+          0.0,
+          0.075,
+          -1.5
+        ],
+        "half_extents": [
+          1.6,
+          0.075,
+          0.45
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "1e32fb69-e7b9-5253-bc6a-52dec354f6d1",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "stair"
+        ]
+      },
+      {
+        "id": "7a70e567-86b2-5323-a498-1cc7ae9d0f85",
+        "name": "StairStep_2_20cm",
+        "center": [
+          0.0,
+          0.175,
+          -0.6
+        ],
+        "half_extents": [
+          1.6,
+          0.175,
+          0.45
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "7c733190-95f6-5f7d-8e0d-2380dec59df3",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "stair"
+        ]
+      },
+      {
+        "id": "554e017f-c21b-56be-84e8-a0a74c5e4fe3",
+        "name": "StairStep_3_25cm",
+        "center": [
+          0.0,
+          0.3,
+          0.3
+        ],
+        "half_extents": [
+          1.6,
+          0.3,
+          0.45
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "15733abf-689e-5ee8-b2a9-4f135ac5a860",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "stair"
+        ]
+      },
+      {
+        "id": "bec6f10e-a181-50ee-b7a8-29941122cfcd",
+        "name": "StairStep_4_30cm",
+        "center": [
+          0.0,
+          0.45,
+          1.2
+        ],
+        "half_extents": [
+          1.6,
+          0.45,
+          0.45
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "451237d8-1215-5215-a6cd-17f007caa9b9",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "stair"
+        ]
+      },
+      {
+        "id": "5b05dab3-606d-5d82-9fc9-536cea5ee45c",
+        "name": "StairLanding",
+        "center": [
+          0.0,
+          0.45,
+          2.55
+        ],
+        "half_extents": [
+          1.8,
+          0.45,
+          1.35
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "ee5288d3-d62c-5835-839e-900d5622c65d",
+          "node": 0
+        },
+        "material": "concrete"
+      },
+      {
+        "id": "435052dc-b01b-5d76-9894-ee316a2f345d",
+        "name": "Ramp_15deg",
+        "center": [
+          4.5,
+          0.48,
+          0.0
+        ],
+        "half_extents": [
+          1.3,
+          0.2,
+          2.6
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "fda4e54c-a0d2-5a44-8218-6f1b527d200a",
+          "node": 0
+        },
+        "material": "concrete",
+        "rotation_xyzw": [
+          -0.1305262,
+          0.0,
+          0.0,
+          0.9914449
+        ],
+        "tags": [
+          "ramp"
+        ]
+      },
+      {
+        "id": "78d596ef-10f3-5cef-b919-c2c4f3e270bd",
+        "name": "Ramp_30deg",
+        "center": [
+          7.8,
+          1.127,
+          0.0
+        ],
+        "half_extents": [
+          1.3,
+          0.2,
+          2.6
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "fda4e54c-a0d2-5a44-8218-6f1b527d200a",
+          "node": 0
+        },
+        "material": "concrete",
+        "rotation_xyzw": [
+          -0.258819,
+          0.0,
+          0.0,
+          0.9659258
+        ],
+        "tags": [
+          "ramp"
+        ]
+      },
+      {
+        "id": "b9e70f8f-e9ab-5fd5-baf4-4cc8ecae0af5",
+        "name": "Ramp_45deg",
+        "center": [
+          11.1,
+          1.697,
+          0.0
+        ],
+        "half_extents": [
+          1.3,
+          0.2,
+          2.6
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "fda4e54c-a0d2-5a44-8218-6f1b527d200a",
+          "node": 0
+        },
+        "material": "concrete",
+        "rotation_xyzw": [
+          -0.3826834,
+          0.0,
+          0.0,
+          0.9238795
+        ],
+        "tags": [
+          "ramp"
+        ]
+      },
+      {
+        "id": "a1374c3e-4fa6-5c72-83e3-c42bbce8409a",
+        "name": "Ramp_60deg_Slide",
+        "center": [
+          14.4,
+          2.152,
+          0.0
+        ],
+        "half_extents": [
+          1.3,
+          0.2,
+          2.6
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "dae54c1b-aab1-59b2-8fee-dde4cccb5e3d",
+          "node": 0
+        },
+        "material": "concrete",
+        "rotation_xyzw": [
+          -0.5,
+          0.0,
+          0.0,
+          0.8660254
+        ],
+        "tags": [
+          "ramp"
+        ]
+      },
+      {
+        "id": "9e1c0bf5-b51a-5c3a-9dab-15fb2064e034",
+        "name": "Stone_1",
+        "center": [
+          -4.5,
+          0.04,
+          -2.5
+        ],
+        "half_extents": [
+          0.65,
+          0.04,
+          0.65
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "8d42ffb1-6136-5a4a-aa63-9935fbb8d484",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "88cbf458-1acf-5e37-a516-c1c4a1d28913",
+        "name": "Stone_2",
+        "center": [
+          -6.0,
+          0.07,
+          -1.8
+        ],
+        "half_extents": [
+          0.7,
+          0.07,
+          0.55
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "5670d301-a5e9-5f40-9dc3-c81a7c7afdd3",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "99507b75-412a-5070-872c-fb7247c7f5ef",
+        "name": "Stone_3",
+        "center": [
+          -4.2,
+          0.095,
+          -0.6
+        ],
+        "half_extents": [
+          0.55,
+          0.095,
+          0.6
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "55deb3ed-f5e6-5c52-ac6f-7d0f982c897b",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "88f830b2-63a5-5d7c-964e-33daee072e4d",
+        "name": "Stone_4",
+        "center": [
+          -5.8,
+          0.12,
+          0.4
+        ],
+        "half_extents": [
+          0.65,
+          0.12,
+          0.65
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "e106ba22-6261-5aec-a0a7-38a7b3b48f78",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "43261dc6-c440-579f-af5b-1116cbeccb03",
+        "name": "Stone_5",
+        "center": [
+          -7.4,
+          0.06,
+          -0.8
+        ],
+        "half_extents": [
+          0.6,
+          0.06,
+          0.55
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "8dc2b9fc-5e41-5635-bac2-1fe01a968b8e",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "a6ba3f18-1896-5b40-bc49-fb05f7bffbc0",
+        "name": "Stone_6",
+        "center": [
+          -4.6,
+          0.14,
+          1.3
+        ],
+        "half_extents": [
+          0.75,
+          0.14,
+          0.65
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "2af67925-4faf-53ac-bc66-188628a79690",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "2a45de0d-8089-5dde-8b51-28c74d67bee9",
+        "name": "Stone_7",
+        "center": [
+          -6.3,
+          0.08,
+          2.0
+        ],
+        "half_extents": [
+          0.65,
+          0.08,
+          0.6
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "b6cbccb5-8b7e-5d64-9fe2-ba3177b77322",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "27393dea-0e0d-5353-b5cd-de1fa3506220",
+        "name": "Stone_8",
+        "center": [
+          -8.0,
+          0.11,
+          1.1
+        ],
+        "half_extents": [
+          0.7,
+          0.11,
+          0.7
+        ],
+        "dynamic": false,
+        "shape": "box",
+        "asset": {
+          "asset_id": "b611b6cf-db45-5253-8720-c27923badb38",
+          "node": 0
+        },
+        "material": "concrete",
+        "tags": [
+          "uneven"
+        ]
+      },
+      {
+        "id": "a1e2a3d3-b73b-5844-ab69-f3c26e53e5c8",
+        "name": "Crate_Wood_Light",
+        "center": [
+          -2.2,
+          0.35,
+          -4.5
+        ],
+        "half_extents": [
+          0.35,
+          0.35,
+          0.35
+        ],
+        "dynamic": true,
+        "shape": "box",
+        "asset": {
+          "asset_id": "3481ee1e-d86c-580d-89a0-23870be6cfe5",
+          "node": 0
+        },
+        "material": "wood",
+        "mass_kg": 12.0
+      },
+      {
+        "id": "346651a0-ad6e-5ccb-a50c-22befb93e78f",
+        "name": "Crate_Wood_Heavy",
+        "center": [
+          -2.2,
+          0.45,
+          -3.0
+        ],
+        "half_extents": [
+          0.45,
+          0.45,
+          0.45
+        ],
+        "dynamic": true,
+        "shape": "box",
+        "asset": {
+          "asset_id": "3481ee1e-d86c-580d-89a0-23870be6cfe5",
+          "node": 0
+        },
+        "material": "wood",
+        "mass_kg": 45.0
+      },
+      {
+        "id": "50d02d1b-8184-5ca1-8d71-1e8fb5a6a2a8",
+        "name": "Crate_Steel_Box",
+        "center": [
+          -1.2,
+          0.3,
+          -5.2
+        ],
+        "half_extents": [
+          0.3,
+          0.3,
+          0.3
+        ],
+        "dynamic": true,
+        "shape": "box",
+        "asset": {
+          "asset_id": "c81a7337-dec4-5f2f-8dba-5e74cd16fc2d",
+          "node": 0
+        },
+        "material": "steel",
+        "mass_kg": 60.0
+      },
+      {
+        "id": "fe681227-e1bb-5c9e-87ac-5b9f19538a7b",
+        "name": "Ball_Rubber_1",
+        "center": [
+          2.1,
+          0.38,
+          -4.5
+        ],
+        "half_extents": [
+          0.38,
+          0.38,
+          0.38
+        ],
+        "dynamic": true,
+        "shape": "sphere",
+        "asset": {
+          "asset_id": "968816de-b52f-55b1-9152-0433e733cdd8",
+          "node": 0
+        },
+        "material": "rubber",
+        "mass_kg": 6.0,
+        "restitution": 0.72
+      },
+      {
+        "id": "53303657-e658-5a3c-b26e-95d8e3b40192",
+        "name": "Ball_Rubber_2",
+        "center": [
+          2.9,
+          0.3,
+          -3.4
+        ],
+        "half_extents": [
+          0.3,
+          0.3,
+          0.3
+        ],
+        "dynamic": true,
+        "shape": "sphere",
+        "asset": {
+          "asset_id": "968816de-b52f-55b1-9152-0433e733cdd8",
+          "node": 0
+        },
+        "material": "rubber",
+        "mass_kg": 4.0,
+        "restitution": 0.78
+      }
+    ],
+    "triggers": [
+      {
+        "id": "8b50187f-5989-5835-9672-169b332f7a77",
+        "name": "RagdollTestZone",
+        "kind": "zone",
+        "center": [
+          0.0,
+          0.35,
+          -5.2
+        ],
+        "half_extents": [
+          0.75,
+          0.35,
+          0.75
+        ],
+        "tags": [
+          "ragdoll_zone"
+        ]
+      }
+    ],
+    "lights": [
+      {
+        "id": "0ee36d8c-b831-5179-bc74-d6ebef6e4b67",
+        "name": "StairSpot",
+        "kind": "point",
+        "position": [
+          0.0,
+          4.5,
+          0.0
+        ],
+        "color": [
+          1.0,
+          0.95,
+          0.85
+        ],
+        "intensity": 18.0,
+        "radius": 14.0
+      },
+      {
+        "id": "374429b0-9eba-57b8-9e23-c2888b4e490c",
+        "name": "RampLight",
+        "kind": "point",
+        "position": [
+          9.5,
+          5.0,
+          -1.5
+        ],
+        "color": [
+          0.82,
+          0.92,
+          1.0
+        ],
+        "intensity": 20.0,
+        "radius": 16.0
+      },
+      {
+        "id": "bb0f6e4a-1f98-567d-8e3f-b13b50958c14",
+        "name": "StoneLight",
+        "kind": "point",
+        "position": [
+          -6.0,
+          4.0,
+          0.0
+        ],
+        "color": [
+          1.0,
+          0.88,
+          0.72
+        ],
+        "intensity": 14.0,
+        "radius": 12.0
+      }
+    ],
+    "atmosphere": {
+      "sky_zenith": [
+        0.16,
+        0.34,
+        0.62
+      ],
+      "sky_horizon": [
+        0.68,
+        0.78,
+        0.9
+      ],
+      "sky_ground": [
+        0.22,
+        0.24,
+        0.28
+      ],
+      "fog_color": [
+        0.66,
+        0.75,
+        0.86
+      ],
+      "fog_density": 0.004,
+      "fog_start": 18.0,
+      "fog_height_falloff": 0.08
+    },
+    "audio_emitters": [],
+    "particle_emitters": []
+  }
+}

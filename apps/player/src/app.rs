@@ -61,6 +61,7 @@ pub(crate) struct App {
 
 pub(crate) struct NativePlay3D {
     pub(crate) session: luxury_player::play3d::PlaySession3D,
+    pub(crate) gym: Option<luxury_player::gym::CharacterGymRuntime>,
     pub(crate) models: Arc<Vec<luxury_scene::ModelAsset>>,
     pub(crate) audio: Vec<luxury_scene::AudioAsset>,
     pub(crate) hud_scene: OverlayScene,
@@ -295,9 +296,14 @@ impl App {
         self.keys.clear();
         if let Some(play) = self.play3d.as_mut() {
             play.session.reset_frame_input();
-            play.session.restart().map_err(|e| e.to_string())?;
+            if let Some(gym) = play.gym.as_mut() {
+                gym.reset(&mut play.session, &play.models)?;
+            } else {
+                play.session.restart().map_err(|e| e.to_string())?;
+            }
             play.paused = false;
             self.last_game_status = None;
+            self.last_goals = 0;
         }
         if let Some(play) = self.play.as_mut() {
             play.set_input(movement::MovementKeys::default().input());
@@ -332,10 +338,14 @@ impl App {
             None => Arc::new(
                 event_loop.create_window(
                     Window::default_attributes()
-                        .with_title(if self.play3d.is_some() {
-                            "LuxuryEngine | 3D"
+                        .with_title(if let Some(p3d) = self.play3d.as_ref() {
+                            if let Some(gym) = p3d.gym.as_ref() {
+                                format!("LuxuryEngine | {}", gym.title)
+                            } else {
+                                "LuxuryEngine | 3D".to_owned()
+                            }
                         } else {
-                            "LuxuryEngine | 2D sprite presentation"
+                            "LuxuryEngine | 2D sprite presentation".to_owned()
                         })
                         .with_inner_size(LogicalSize::new(1280.0, 720.0)),
                 )?,
@@ -643,6 +653,31 @@ impl ApplicationHandler for App {
                 }
                 if self.menu.is_open() {
                     return;
+                }
+                if event.state == ElementState::Pressed
+                    && !event.repeat
+                    && !is_synthetic
+                    && let Some(play) = self.play3d.as_mut()
+                    && let Some(gym) = play.gym.as_mut()
+                {
+                    match event.physical_key {
+                        PhysicalKey::Code(KeyCode::KeyI) => {
+                            gym.toggle_ik();
+                            return;
+                        }
+                        PhysicalKey::Code(KeyCode::KeyT) => {
+                            if let Err(err) = gym.toggle_ragdoll(play.session.world_mut()) {
+                                eprintln!("event=gym_ragdoll_error error={err}");
+                            }
+                            return;
+                        }
+                        PhysicalKey::Code(KeyCode::KeyG) => {
+                            let on = gym.toggle_gizmos();
+                            self.show_debug_bounds = on;
+                            return;
+                        }
+                        _ => {}
+                    }
                 }
                 if let Some(control) = movement::control_for_key_with(
                     &self.settings.bindings,

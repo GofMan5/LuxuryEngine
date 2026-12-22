@@ -32,6 +32,17 @@ impl App {
             height,
             self.settings.text_scale,
         );
+        if !self.menu.is_open()
+            && let Some(gym) = play.gym.as_ref()
+        {
+            hud::push_gym_panel(
+                &mut play.hud_scene.quads,
+                &gym.hud_view(),
+                width,
+                height,
+                self.settings.text_scale,
+            );
+        }
         renderer.set_atmosphere(frame.atmosphere.unwrap_or_default());
         renderer.set_sky_time(play.session.world().water_time_secs());
         renderer.warmup_3d(luxury_render::SurfaceFrame3D {
@@ -115,9 +126,12 @@ impl App {
             } else {
                 elapsed
             };
-            let plan = play
-                .session
-                .advance_with_hooks(step_dt, input, &mut hooks)?;
+            let plan = if let Some(gym) = play.gym.as_mut() {
+                gym.advance(&mut play.session, &play.models, step_dt, input)?
+            } else {
+                play.session
+                    .advance_with_hooks(step_dt, input, &mut hooks)?
+            };
             self.sim_steps = self.sim_steps.saturating_add(u64::from(plan.steps));
             self.dropped += plan.dropped;
         }
@@ -138,6 +152,17 @@ impl App {
             size.height,
             self.settings.text_scale,
         );
+        if !self.menu.is_open()
+            && let Some(gym) = play.gym.as_ref()
+        {
+            hud::push_gym_panel(
+                &mut play.hud_scene.quads,
+                &gym.hud_view(),
+                size.width,
+                size.height,
+                self.settings.text_scale,
+            );
+        }
         let prof_info = self
             .show_profiler
             .then_some((fps, avg_ms, max_ms, p1_low_ms));

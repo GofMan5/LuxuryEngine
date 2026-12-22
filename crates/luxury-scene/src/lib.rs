@@ -33,8 +33,9 @@ pub use gateway::{
     MAX_UNDO_ENTRIES, Operation, PlaySession, SaveReceipt, Trigger3DInput, UndoReceipt,
 };
 pub use luxury_assets::{
-    Animation, GltfError, NodeTrs, Primitive, StaticModel, WavAsset, WavError, blend_poses,
-    load_gltf, load_gltf_with, load_wav, load_wav_from_bytes,
+    Animation, Channel, ChannelValues, GltfError, Interpolation, Node, NodeTrs, Primitive, Skin,
+    StaticModel, TrsPath, WavAsset, WavError, blend_poses, load_gltf, load_gltf_with, load_wav,
+    load_wav_from_bytes,
 };
 pub use migrate::{MigrationReport, migrate_project_on_disk, migrate_scene_to};
 pub use owner::{OwnerError, ProjectOwner};

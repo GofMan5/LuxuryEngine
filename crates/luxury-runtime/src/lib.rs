@@ -31,9 +31,13 @@ pub mod world_draw;
 pub use ai_world::{AiAgent3D, AiWorld3D};
 pub use anim::{
     AnimCondition, AnimEvalResult, AnimEvent, AnimGraph, AnimParam, AnimState, AnimTransition,
-    BlendSpace1D, BlendSpace2D, BoneMask, FiredAnimEvent, FootIkResult, TwoBoneIkResult,
-    apply_additive_pose, blend_layered_pose, solve_look_at_chain, solve_terrain_foot_ik,
-    solve_two_bone_ik, solve_two_hand_grip_ik,
+    BlendSpace1D, BlendSpace2D, BoneMask, CharacterLocomotionRig, CharacterPoseBuffer,
+    CharacterRigConfig, CharacterRigMode, CharacterRigTelemetry, FiredAnimEvent, FootIkConfig,
+    FootIkDebugFrame, FootIkLegConfig, FootIkLegDebug, FootIkResult, FootIkState,
+    LocomotionClipSet, LocomotionEval, LocomotionRig, LocomotionState, RootMotionConfig,
+    RootMotionDelta, RootMotionExtractor, RootMotionMode, TwoBoneIkResult, apply_additive_pose,
+    blend_layered_pose, clamped_surface_tilt, safe_blend_trs, safe_slerp, solve_look_at_chain,
+    solve_terrain_foot_ik, solve_two_bone_ik, solve_two_hand_grip_ik,
 };
 pub use asset_stream::{AssetLoadState, AssetStreamQueue, StreamedModel, StreamedTexture};
 pub use audio2::{
@@ -83,8 +87,8 @@ pub use world3d::{
     ContactEvent3D, ConvexHullCollider, DEFAULT_CHARACTER_MASS_KG, DriveType, EARTH_GRAVITY,
     FloatingOrigin, GameHud3D, HeightfieldCollider, JUMP_SPEED, Joint3D, JointId, JointKind,
     LadderVolume3D, Material3D, Move3D, ProjectileSpec, ProjectileState, RagdollBoneDef,
-    RagdollInstance, RaycastHit3D, StaticTriangleMeshCollider, StructuralGraph, StructuralNode,
-    Trigger3D, TriggerEvent3D, TriggerEventKind3D, TriggerKind3D, VehicleConfig,
+    RagdollInstance, RagdollLimits, RaycastHit3D, StaticTriangleMeshCollider, StructuralGraph,
+    StructuralNode, Trigger3D, TriggerEvent3D, TriggerEventKind3D, TriggerKind3D, VehicleConfig,
     VehicleController3D, VehicleInput, WaterVolumeRuntime, WheelRuntime, WheelSpec, World3D,
     World3DError, eval_gerstner_wave_height,
 };

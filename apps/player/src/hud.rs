@@ -358,6 +358,51 @@ pub(crate) fn push_text(
     }
 }
 
+/// Draws a clean top-left telemetry panel for the interactive Character Test Gym.
+pub fn push_gym_panel(
+    quads: &mut Vec<OverlayQuad>,
+    gym: &crate::gym::GymHudView,
+    width: u32,
+    height: u32,
+    text_scale: f32,
+) {
+    if width == 0 || height == 0 {
+        return;
+    }
+    let scale = layout_scale(height, text_scale);
+    let pad = 4.0 * scale;
+    let s_sub = (scale * 0.62).max(1.0);
+    let s_ctrl = (scale * 0.50).max(1.0);
+    let w1 = text_width(&gym.title, scale);
+    let w2 = text_width(&gym.status_line, s_sub);
+    let w3 = text_width(&gym.detail_line, s_sub);
+    let w4 = text_width(&gym.controls_line, s_ctrl);
+    let box_w = w1.max(w2).max(w3).max(w4) + pad * 2.0;
+    let line_gap = pad * 0.45;
+    let box_h = GLYPH_H as f32 * (scale + s_sub * 2.0 + s_ctrl) + line_gap * 3.0 + pad * 2.0;
+    let x0 = 12.0;
+    let y0 = 12.0;
+    // Clear previous default top-left box when Gym HUD takes ownership of the HUD slot.
+    quads.clear();
+    quads.push(solid_rect(
+        [
+            x0,
+            y0,
+            (x0 + box_w).min(width as f32),
+            (y0 + box_h).min(height as f32),
+        ],
+        PANEL_BG,
+    ));
+    let mut y = y0 + pad;
+    push_text(quads, &gym.title, x0 + pad, y, scale, TEXT_ACCENT);
+    y += GLYPH_H as f32 * scale + line_gap;
+    push_text(quads, &gym.status_line, x0 + pad, y, s_sub, TEXT_WHITE);
+    y += GLYPH_H as f32 * s_sub + line_gap;
+    push_text(quads, &gym.detail_line, x0 + pad, y, s_sub, TEXT_MUTED);
+    y += GLYPH_H as f32 * s_sub + line_gap;
+    push_text(quads, &gym.controls_line, x0 + pad, y, s_ctrl, TEXT_MUTED);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

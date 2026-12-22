@@ -2,6 +2,7 @@
 //! windowed binary drives. Kept in a lib target so integration tests can run
 //! the same session headlessly (including on the GPU without a window).
 pub mod font_atlas;
+pub mod gym;
 pub mod hud;
 pub mod menu;
 pub mod movement;

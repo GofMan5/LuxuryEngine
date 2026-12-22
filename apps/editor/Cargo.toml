@@ -15,7 +15,7 @@ luxury-render = { path = "../../crates/luxury-render" }
 luxury-runtime = { path = "../../crates/luxury-runtime" }
 luxury-scene = { path = "../../crates/luxury-scene" }
 pollster = "=0.4.0"
-uuid = { version = "=1.23.1", default-features = false, features = ["std", "serde", "v4"] }
+uuid = { version = "=1.29.3", default-features = false, features = ["std", "serde", "v4"] }
 wgpu = { version = "=29.0.4", default-features = false, features = ["std", "vulkan", "dx12", "wgsl"] }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
 

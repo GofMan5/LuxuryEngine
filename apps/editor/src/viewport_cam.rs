@@ -51,6 +51,8 @@ pub struct EditorCamera {
     pub orbit_target: Vec3,
     pub fly_speed: f32,
     pub rmb_held: bool,
+    pub mmb_held: bool,
+    pub shift_held: bool,
     pub alt_held: bool,
     pub alt_lmb_held: bool,
     pub fly_keys: FlyKeys,
@@ -73,6 +75,8 @@ impl EditorCamera {
             orbit_target: eye + forward * 8.0,
             fly_speed: 10.0,
             rmb_held: false,
+            mmb_held: false,
+            shift_held: false,
             alt_held: false,
             alt_lmb_held: false,
             fly_keys: FlyKeys::default(),
@@ -122,6 +126,25 @@ impl EditorCamera {
         self.eye = self.orbit_target - forward * dist;
     }
 
+    /// Pans both `eye` and `orbit_target` parallel to the screen plane (`Shift + MMB`).
+    pub fn pan(&mut self, dx: f32, dy: f32) {
+        let dist = (self.eye - self.orbit_target).length().max(1.0);
+        let scale = (dist * 0.0018).clamp(0.002, 0.5);
+        let (_, right, up) = self.basis();
+        let delta = (-right * dx + up * dy) * scale;
+        self.eye += delta;
+        self.orbit_target += delta;
+    }
+
+    /// Adjusts free-fly camera speed while `RMB` is held (`MouseWheel`).
+    pub fn adjust_fly_speed(&mut self, scroll_lines: f32) {
+        if !scroll_lines.is_finite() || scroll_lines == 0.0 {
+            return;
+        }
+        let factor = if scroll_lines > 0.0 { 1.15 } else { 1.0 / 1.15 };
+        self.fly_speed = (self.fly_speed * factor).clamp(1.0, 80.0);
+    }
+
     /// Moves camera along its forward direction (`MouseWheel`).
     pub fn zoom(&mut self, scroll_lines: f32) {
         if !scroll_lines.is_finite() || scroll_lines == 0.0 {
@@ -150,6 +173,8 @@ impl EditorCamera {
 
     pub fn clear_input(&mut self) {
         self.rmb_held = false;
+        self.mmb_held = false;
+        self.shift_held = false;
         self.alt_held = false;
         self.alt_lmb_held = false;
         self.fly_keys.clear();
@@ -289,8 +314,23 @@ mod tests {
         cam.zoom(2.0);
         assert!((cam.eye - before_zoom).length() > 0.1);
 
+        let before_pan = cam.eye;
+        cam.pan(80.0, -40.0);
+        assert!((cam.eye - before_pan).length() > 0.05);
+
+        let before_speed = cam.fly_speed;
+        cam.adjust_fly_speed(2.0);
+        assert!(cam.fly_speed > before_speed);
+
         cam.clear_input();
-        assert!(!cam.rmb_held && !cam.alt_held && !cam.alt_lmb_held && !cam.fly_keys.any());
+        assert!(
+            !cam.rmb_held
+                && !cam.mmb_held
+                && !cam.shift_held
+                && !cam.alt_held
+                && !cam.alt_lmb_held
+                && !cam.fly_keys.any()
+        );
 
         let snap = GridSnap {
             enabled: true,

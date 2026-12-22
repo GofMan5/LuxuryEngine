@@ -46,7 +46,8 @@ impl EditorApp {
         let Some((origin, dir)) = screen_ray(px, py, size.width, size.height, &view) else {
             return;
         };
-        if let Some(sel_id) = self.ui.selected_body3d
+        if self.ui.gizmo_mode != GizmoMode::Select
+            && let Some(sel_id) = self.ui.selected_body3d
             && let Some(body) = world.body(sel_id)
         {
             let center = Vec3::from_array(body.aabb.center());
@@ -94,6 +95,15 @@ impl EditorApp {
                 window.request_redraw();
                 return;
             }
+            if cam.mmb_held {
+                if cam.shift_held {
+                    cam.pan(dx, dy);
+                } else {
+                    cam.orbit(dx, dy);
+                }
+                window.request_redraw();
+                return;
+            }
             if cam.alt_lmb_held {
                 cam.orbit(dx, dy);
                 window.request_redraw();
@@ -118,6 +128,7 @@ impl EditorApp {
         };
         let start = Vec3::from_array(drag.start_center);
         match drag.mode {
+            GizmoMode::Select => {}
             GizmoMode::Translate => {
                 if let Some(t) = axis_line_parameter(start, drag.axis, origin, dir) {
                     let delta = t - drag.grab_t;

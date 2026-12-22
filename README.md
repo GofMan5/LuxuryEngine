@@ -24,6 +24,10 @@ LuxuryEngine targets a clear 1.0 goal: **an external team can build, edit, packa
 
 > **Status:** `0.1.0-rc3` (unsigned pre-1.0 release candidate, `publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Supersedes `0.1.0-rc2` (`serde_json` CVEs patched, early-Z occluder sorting fixed).
 
+<p align="center">
+  <img src="docs/media/editor-1280x720.png" alt="LuxuryEngine 3D Editor (1280x720, Vulkan)" width="960" />
+</p>
+
 ---
 
 ## Architecture

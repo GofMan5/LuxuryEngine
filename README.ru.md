@@ -24,6 +24,10 @@
 
 > **Статус:** `0.1.0-rc3` (неподписанный pre-1.0 кандидат, `publish = false`). Двойная лицензия: [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE). Заменяет `0.1.0-rc2` (закрыты CVE в `serde_json`, исправлена сортировка early-Z окклюдеров).
 
+<p align="center">
+  <img src="docs/media/editor-1280x720.png" alt="3D-редактор LuxuryEngine (1280x720, Vulkan)" width="960" />
+</p>
+
 ---
 
 ## Архитектура

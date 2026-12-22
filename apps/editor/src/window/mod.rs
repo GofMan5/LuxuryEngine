@@ -166,6 +166,19 @@ pub fn run_editor(options: EditorOptions) -> Result<(), Box<dyn Error>> {
         .as_ref()
         .and_then(|w| w.camera_view())
         .map(|v| EditorCamera::from_view(&v));
+    let mut ui = UiModel::new();
+    ui.load_user_layout();
+    ui.telemetry.backend_label = if options.backends == Backends::DX12 {
+        "DX12"
+    } else if options.backends == Backends::VULKAN {
+        "Vulkan"
+    } else {
+        "Auto"
+    };
+    let mut editor_cam = editor_cam;
+    if let Some(cam) = editor_cam.as_mut() {
+        cam.fly_speed = ui.layout.camera_speed;
+    }
     let ctx = Context::default();
     ctx.set_fonts(FontDefinitions::default());
     let mut app = EditorApp {
@@ -179,7 +192,7 @@ pub fn run_editor(options: EditorOptions) -> Result<(), Box<dyn Error>> {
         editor_cam,
         play_3d: None,
         play_keys: EditorPlayKeys::default(),
-        ui: UiModel::new(),
+        ui,
         pointer_pos: None,
         gizmo_drag: None,
         ctx,
@@ -197,6 +210,10 @@ pub fn run_editor(options: EditorOptions) -> Result<(), Box<dyn Error>> {
         failure: None,
     };
     event_loop.run_app(&mut app)?;
+    if let Some(cam) = app.editor_cam.as_ref() {
+        app.ui.layout.camera_speed = cam.fly_speed;
+    }
+    app.ui.save_user_layout();
     if let Some(handle) = mcp_thread {
         let _ = handle.join();
     }
@@ -423,8 +440,13 @@ impl EditorApp {
 
     fn step_play_mode(&mut self) -> Result<(), Box<dyn Error>> {
         let now = Instant::now();
-        let dt = now.saturating_duration_since(self.last_frame);
+        let raw_dt = now.saturating_duration_since(self.last_frame);
         self.last_frame = now;
+        let step_once = std::mem::take(&mut self.ui.pending_step);
+        if self.ui.play_paused && !step_once {
+            return Ok(());
+        }
+        let dt = if step_once { STEP } else { raw_dt };
         if let Some(play3d) = &mut self.play_3d {
             let input = self.play_keys.take_move3d();
             let _plan = play3d.advance(dt, input)?;
@@ -452,9 +474,33 @@ impl EditorApp {
             let now = Instant::now();
             let dt = now.saturating_duration_since(self.last_frame).as_secs_f32();
             self.last_frame = now;
+            if dt > 0.0 && dt.is_finite() {
+                let ms = dt * 1000.0;
+                self.ui.telemetry.frame_ms = if self.ui.telemetry.frame_ms > 0.0 {
+                    self.ui.telemetry.frame_ms * 0.85 + ms * 0.15
+                } else {
+                    ms
+                };
+                self.ui.telemetry.fps = if self.ui.telemetry.frame_ms > 0.0 {
+                    1000.0 / self.ui.telemetry.frame_ms
+                } else {
+                    0.0
+                };
+            }
             if let Some(cam) = self.editor_cam.as_mut() {
                 cam.step(dt);
+                self.ui.layout.camera_speed = cam.fly_speed;
             }
+        }
+        if std::mem::take(&mut self.ui.pending_focus)
+            && let (Some(cam), Some(world), Some(sel_id)) = (
+                self.editor_cam.as_mut(),
+                self.world_3d.as_ref(),
+                self.ui.selected_body3d,
+            )
+            && let Some(body) = world.body(sel_id)
+        {
+            cam.focus_on(body.aabb.center(), body.half_extents);
         }
         let (Some(window), Some(renderer), Some(egui_state)) = (
             self.window.as_ref(),
@@ -476,6 +522,11 @@ impl EditorApp {
                 return;
             };
             let (actions, full_output) = self.ui.frame(&self.ctx, raw_input, &gw);
+            if let Some(s3d) = gw.scene().scene3d.as_ref() {
+                self.ui.telemetry.total_bodies = s3d.bodies.len();
+                self.ui.telemetry.dynamic_bodies = s3d.bodies.iter().filter(|b| b.dynamic).count();
+                self.ui.telemetry.local_lights = s3d.lights.len();
+            }
             let frame_3d = if physical.width > 0 && physical.height > 0 {
                 let aspect = physical.width as f32 / physical.height as f32;
                 if let Some(play3d) = &self.play_3d {
@@ -547,6 +598,7 @@ impl EditorApp {
             Ok(())
         };
         let render_result = if let Some(frame) = &frame_3d {
+            self.ui.telemetry.mesh_instances = frame.meshes.len();
             renderer.render_3d_with_overlay(
                 CLEAR_COLOR,
                 SurfaceFrame3D {
@@ -782,6 +834,10 @@ impl ApplicationHandler<EditorWakeup> for EditorApp {
                     window.request_redraw();
                 } else if key_event.state == ElementState::Pressed && !key_event.repeat {
                     match key_event.physical_key {
+                        PhysicalKey::Code(KeyCode::KeyQ) => {
+                            self.ui.gizmo_mode = GizmoMode::Select;
+                            window.request_redraw();
+                        }
                         PhysicalKey::Code(KeyCode::KeyW) => {
                             self.ui.gizmo_mode = GizmoMode::Translate;
                             window.request_redraw();
@@ -824,6 +880,7 @@ impl ApplicationHandler<EditorWakeup> for EditorApp {
             WindowEvent::ModifiersChanged(mods) => {
                 if let Some(cam) = self.editor_cam.as_mut() {
                     cam.alt_held = mods.state().alt_key();
+                    cam.shift_held = mods.state().shift_key();
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
@@ -839,9 +896,32 @@ impl ApplicationHandler<EditorWakeup> for EditorApp {
                         MouseScrollDelta::LineDelta(_, y) => y,
                         MouseScrollDelta::PixelDelta(p) => (p.y as f32) / 32.0,
                     };
-                    cam.zoom(lines);
+                    if cam.rmb_held {
+                        cam.adjust_fly_speed(lines);
+                        self.ui.layout.camera_speed = cam.fly_speed;
+                    } else {
+                        cam.zoom(lines);
+                    }
                     if let Some(w) = self.window.as_ref() {
                         w.request_redraw();
+                    }
+                }
+            }
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Middle,
+                ..
+            } => {
+                if self.play_3d.is_none()
+                    && let Some(cam) = self.editor_cam.as_mut()
+                {
+                    if state == ElementState::Pressed
+                        && !consumed
+                        && !self.ctx.egui_wants_pointer_input()
+                    {
+                        cam.mmb_held = true;
+                    } else if state == ElementState::Released {
+                        cam.mmb_held = false;
                     }
                 }
             }

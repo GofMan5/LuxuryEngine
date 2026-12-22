@@ -92,9 +92,13 @@ impl Drop for TestChild {
     }
 }
 fn fixture() -> PathBuf {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT_FIXTURE_ID: AtomicUsize = AtomicUsize::new(0);
+    let seq = NEXT_FIXTURE_ID.fetch_add(1, Ordering::Relaxed);
     let root = std::env::temp_dir().join(format!(
-        "luxury-owner-{}-{} Люкс project",
+        "luxury-owner-{}-{}-{} Люкс project",
         std::process::id(),
+        seq,
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()

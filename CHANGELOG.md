@@ -4,6 +4,23 @@ All notable changes are recorded from verified project history in [docs/project/
 
 ## [Unreleased]
 
+### Added
+- **Redesigned `luxury-editor` UI (`apps/editor/src/ui/*`) on pure `egui 0.35.0` + `CommandGateway` + `Undo` (zero new dependencies):**
+  - Neutral graphite 4-tier theme (`ui/theme.rs`) with unified axis colors (`X=#E05252`, `Y=#5CC25A`, `Z=#4C8DFF`), `>= 24 px` interactive heights, DPI scaling, and `fade_in(false)` floating viewport HUD pills + RGB axis orientation triad (`ui/viewport_hud.rs`).
+  - Top toolbar (`ui/toolbar.rs`) with `Schema vN`, dirty dot, `Undo`/`Redo`/`Save`, `Play`/`Pause`/`Step`/`Stop`, `Select [Q]`/`Move [W]`/`Rotate [E]`/`Scale [R]`, `World`/`Local` space toggle, `Snap`, backend badge, `Ctrl+K` palette trigger, and panel toggles.
+  - Dockable Outliner (`ui/outliner.rs`) with live search, `All`/`3D`/`2D` filter, type badges (`[CHR]`/`[MSH]`/`[DYN]`/`[BOX]`/`[E]`), 2D parent tree indentation, and inline `F2` / double-click rename.
+  - Inspector (`ui/inspector.rs`) with collapsible `Transform` & `Collider & Body` sections, colored X/Y/Z `DragValue` chips, Reset buttons, SI Physics controls (Schema 10), and **`DragUndoCoalescer`** (`ui/drag_undo.rs`) emitting 1 Undo step per drag gesture.
+  - Tabbed bottom drawer (`ui/browser.rs`, `ui/console.rs`) hosting `Content Browser` (asset filter + `.gltf`/world brushes/budget audit), `Console` (`Info`/`Warn`/`Error` ring with copy/clear/entity jump), and `Stats` (live FPS/ms/backend/bodies/revision).
+  - Fuzzy `Ctrl+K`/`Ctrl+P` Command Palette (`ui/command_palette.rs`), pure shortcut dispatcher (`ui/shortcuts.rs`), and dependency-free user-settings layout persistence (`ui/layout.rs`, `%APPDATA%\LuxuryEngine\editor-layout.json` / XDG config — never inside install or project dirs).
+  - Extended `EditorCamera` (`viewport_cam.rs`) with `MMB` orbit, `Shift+MMB` pan, and scroll-wheel fly speed while `RMB` is held; extended `picking3d.rs` with `GizmoMode::Select` and `GizmoSpace`.
+  - Added 6 headless unit tests (`ui/tests.rs`) and HD/DPI offscreen GPU render test (`gpu.rs`).
+
+### Changed
+- Decomposed `apps/editor/src/ui.rs` (`975` lines) into 14 focused modules under `apps/editor/src/ui/` (all `<= 594` total / `<= 566` prod lines; `mod.rs` `509` prod, `apply.rs` `284` prod).
+
+### Fixed
+- **`crates/luxury-scene/tests/owner_lock.rs` Windows temp-dir collision flake:** added `AtomicUsize` sequence counter to `fixture()` temp path (`50/50` passing iterations).
+
 ## [0.1.0-rc3] — 2026-12-22
 
 Supersedes `v0.1.0-rc2` with security patches for `serde_json`, un-yanked `serde`/`pin-project-lite`, and a `1.5x–2.4x` early-Z fix in `SceneMain`.

@@ -6,6 +6,7 @@ use luxury_scene::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GizmoMode {
+    Select,
     #[default]
     Translate,
     Rotate,
@@ -15,9 +16,42 @@ pub enum GizmoMode {
 impl GizmoMode {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Select => "Select [Q]",
             Self::Translate => "Move [W]",
             Self::Rotate => "Rotate [E]",
             Self::Scale => "Scale [R]",
+        }
+    }
+
+    pub fn short_label(self) -> &'static str {
+        match self {
+            Self::Select => "Select",
+            Self::Translate => "Move",
+            Self::Rotate => "Rotate",
+            Self::Scale => "Scale",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum GizmoSpace {
+    #[default]
+    World,
+    Local,
+}
+
+impl GizmoSpace {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::World => "World",
+            Self::Local => "Local",
+        }
+    }
+
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::World => Self::Local,
+            Self::Local => Self::World,
         }
     }
 }
@@ -58,13 +92,14 @@ impl GizmoAxis {
     }
 
     pub const fn color(self, active: bool) -> [f32; 4] {
+        // Unified RGB axis palette matching `ui::theme::colors::AXIS_*`.
         match (self, active) {
-            (Self::X, false) => [0.92, 0.22, 0.22, 0.95],
-            (Self::X, true) => [1.0, 0.65, 0.25, 1.0],
-            (Self::Y, false) => [0.22, 0.88, 0.32, 0.95],
-            (Self::Y, true) => [0.85, 1.0, 0.35, 1.0],
-            (Self::Z, false) => [0.24, 0.52, 0.96, 0.95],
-            (Self::Z, true) => [0.45, 0.85, 1.0, 1.0],
+            (Self::X, false) => [224.0 / 255.0, 82.0 / 255.0, 82.0 / 255.0, 0.96],
+            (Self::X, true) => [1.0, 0.68, 0.34, 1.0],
+            (Self::Y, false) => [92.0 / 255.0, 194.0 / 255.0, 90.0 / 255.0, 0.96],
+            (Self::Y, true) => [0.76, 1.0, 0.45, 1.0],
+            (Self::Z, false) => [76.0 / 255.0, 141.0 / 255.0, 1.0, 0.96],
+            (Self::Z, true) => [0.55, 0.88, 1.0, 1.0],
         }
     }
 }
@@ -147,6 +182,7 @@ pub fn append_gizmo_boxes(out: &mut Vec<Box3>, center: Vec3, len: f32, active: O
 }
 
 /// Appends mode-specific 3D gizmo visuals (`Translate`, `Rotate`, `Scale`).
+/// `Select` renders no transform handles.
 pub fn append_gizmo_boxes_for_mode(
     out: &mut Vec<Box3>,
     center: Vec3,
@@ -154,11 +190,15 @@ pub fn append_gizmo_boxes_for_mode(
     mode: GizmoMode,
     active: Option<GizmoAxis>,
 ) {
+    if mode == GizmoMode::Select {
+        return;
+    }
     let hub_r = (len * 0.09).clamp(0.08, 0.20);
     out.push(Box3 {
         min: (center - Vec3::splat(hub_r)).to_array(),
         max: (center + Vec3::splat(hub_r)).to_array(),
         tint: match mode {
+            GizmoMode::Select => return,
             GizmoMode::Translate => [0.98, 0.95, 0.4, 0.95],
             GizmoMode::Rotate => [0.45, 0.92, 0.98, 0.95],
             GizmoMode::Scale => [0.95, 0.55, 0.95, 0.95],

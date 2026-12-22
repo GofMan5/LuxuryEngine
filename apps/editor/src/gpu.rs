@@ -461,4 +461,123 @@ mod tests {
         assert!(frame_3d.shadow.is_some());
         assert_editor_3d_regions_non_empty(&pixels, width);
     }
+
+    #[test]
+    #[ignore = "requires GPU device; dumps temp PPM screenshots when LUXURY_DUMP_UI_SHOTS is set"]
+    fn egui_wgpu_renders_hd_and_dpi_editor_layouts_offscreen() {
+        use crate::window::build_3d_editor_frame;
+        use luxury_render::{
+            Depth, FrameRequest, FrameSize, NDC_CAMERA, render_to_buffer_with_overlay,
+        };
+        use luxury_runtime::{World3D, scene3d_meshes::ModelRenderCache};
+
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/gltf-walk-project");
+        let root = std::env::temp_dir().join(format!("luxury-egui-hd-gpu-{}", Uuid::new_v4()));
+        std::fs::create_dir(&root).unwrap();
+        for file in ["luxury.project.json", "main.scene.json"] {
+            std::fs::copy(source.join(file), root.join(file)).unwrap();
+        }
+        std::fs::create_dir(root.join("assets")).unwrap();
+        for asset in [
+            "color.png",
+            "triangle.bin",
+            "triangle.gltf",
+            "walk.bin",
+            "walk.gltf",
+        ] {
+            std::fs::copy(
+                source.join("assets").join(asset),
+                root.join("assets").join(asset),
+            )
+            .unwrap();
+        }
+        let session = Uuid::from_u128(1);
+        let gateway = ProjectOwner::try_acquire(&root)
+            .unwrap()
+            .into_gateway(session)
+            .unwrap();
+        let scene3d = gateway.scene().scene3d.as_ref().unwrap();
+        let world = World3D::from_scene(scene3d).unwrap();
+        let first_body = scene3d.bodies[0].id;
+        let (device, queue) = create_device();
+        let dump_dir = std::env::var_os("LUXURY_DUMP_UI_SHOTS").map(std::path::PathBuf::from);
+        if let Some(dir) = &dump_dir {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+
+        for (tag, width, height, scale) in [
+            ("1280x720_dpi100", 1280_u32, 720_u32, 1.0_f32),
+            ("1280x720_dpi125", 1280_u32, 720_u32, 1.25_f32),
+            ("1280x720_dpi150", 1280_u32, 720_u32, 1.5_f32),
+            ("1920x1080_dpi100", 1920_u32, 1080_u32, 1.0_f32),
+        ] {
+            let mut cache = ModelRenderCache::new();
+            let frame_3d = build_3d_editor_frame(
+                &mut cache,
+                &world,
+                gateway.models(),
+                width as f32 / height as f32,
+                Some(first_body),
+                None,
+            )
+            .unwrap();
+            let mut overlay =
+                EguiOverlayRenderer::new(&device, wgpu::TextureFormat::Rgba8UnormSrgb);
+            let ctx = Context::default();
+            ctx.set_fonts(egui::FontDefinitions::default());
+            let mut ui = UiModel::new();
+            ui.ui_scale = scale;
+            ui.telemetry.backend_label = "Vulkan";
+            ui.telemetry.fps = 144.0;
+            ui.telemetry.frame_ms = 6.9;
+            ui.telemetry.mesh_instances = frame_3d.meshes.len();
+            ui.telemetry.total_bodies = scene3d.bodies.len();
+            ui.telemetry.dynamic_bodies = scene3d.bodies.iter().filter(|b| b.dynamic).count();
+            ui.console.info("Editor initialized");
+            ui.console.warn("Sample warning entry");
+            ui.load_body3d(&gateway, first_body);
+
+            let logical_w = width as f32 / scale;
+            let logical_h = height as f32 / scale;
+            let make_input = || egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(logical_w, logical_h),
+                )),
+                ..Default::default()
+            };
+            let (_, warmup) = ui.frame(&ctx, make_input(), &gateway);
+            overlay.queue_textures(warmup.textures_delta);
+            let (_, output) = ui.frame(&ctx, make_input(), &gateway);
+            let mut request = FrameRequest::new(
+                &frame_3d.boxes,
+                NDC_CAMERA,
+                FrameSize::new(width, height).unwrap(),
+            )
+            .with_depth(Depth::Test);
+            if !frame_3d.meshes.is_empty() {
+                request = request.with_mesh_instances(&frame_3d.meshes);
+            }
+            if let Some(lighting) = frame_3d.lighting {
+                request = request.with_mesh_lighting(lighting);
+            }
+            let pixels =
+                render_to_buffer_with_overlay(&device, &queue, request, frame_3d.shadow, |s| {
+                    overlay.paint_surface_overlay(&ctx, output, s);
+                    Ok(())
+                })
+                .unwrap();
+            assert_eq!(pixels.len(), (width * height * 4) as usize);
+            if let Some(dir) = &dump_dir {
+                let mut ppm = Vec::with_capacity(32 + (width * height * 3) as usize);
+                let header = format!("P6\n{width} {height}\n255\n");
+                ppm.extend_from_slice(header.as_bytes());
+                for chunk in pixels.as_chunks::<4>().0 {
+                    ppm.extend_from_slice(&chunk[..3]);
+                }
+                std::fs::write(dir.join(format!("{tag}.ppm")), ppm).unwrap();
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

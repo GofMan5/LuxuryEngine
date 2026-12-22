@@ -27,6 +27,53 @@ pub struct ParticleSystem3D {
     rng_state: u64,
 }
 
+/// Specification for a one-shot radial particle burst (muzzle flash, sparks, dust puff).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ParticleBurstConfig {
+    pub center: [f32; 3],
+    pub direction: [f32; 3],
+    pub count: usize,
+    pub speed: f32,
+    pub spread: f32,
+    pub lifetime: f32,
+    pub size: f32,
+    pub gravity: f32,
+    pub color_start: [f32; 4],
+    pub color_end: [f32; 4],
+}
+
+impl ParticleBurstConfig {
+    pub fn sparks(center: [f32; 3], normal: [f32; 3]) -> Self {
+        Self {
+            center,
+            direction: normal,
+            count: 14,
+            speed: 5.5,
+            spread: 0.75,
+            lifetime: 0.28,
+            size: 0.08,
+            gravity: -9.81,
+            color_start: [1.0, 0.85, 0.35, 1.0],
+            color_end: [1.0, 0.25, 0.05, 0.0],
+        }
+    }
+
+    pub fn muzzle_flash(center: [f32; 3], forward: [f32; 3]) -> Self {
+        Self {
+            center,
+            direction: forward,
+            count: 6,
+            speed: 2.0,
+            spread: 0.35,
+            lifetime: 0.07,
+            size: 0.22,
+            gravity: 0.0,
+            color_start: [1.0, 0.92, 0.55, 1.0],
+            color_end: [1.0, 0.45, 0.1, 0.0],
+        }
+    }
+}
+
 impl ParticleSystem3D {
     pub fn from_emitters(specs: &[ParticleEmitter3DDocument]) -> Self {
         Self {
@@ -38,9 +85,66 @@ impl ParticleSystem3D {
                     accumulator: 0.0,
                 })
                 .collect(),
-            live: Vec::new(),
+            live: Vec::with_capacity(MAX_PARTICLES.min(256)),
             rng_state: 0x9E37_79B9_7F4A_7C15,
         }
+    }
+
+    /// Emits a one-shot burst respecting [`MAX_PARTICLES`], returning the count spawned.
+    pub fn spawn_burst(&mut self, config: ParticleBurstConfig) -> usize {
+        if config.center.iter().any(|v| !v.is_finite())
+            || !config.speed.is_finite()
+            || !config.lifetime.is_finite()
+            || !config.size.is_finite()
+        {
+            return 0;
+        }
+        let dir_len = (config.direction[0] * config.direction[0]
+            + config.direction[1] * config.direction[1]
+            + config.direction[2] * config.direction[2])
+            .sqrt();
+        let base_dir = if dir_len.is_finite() && dir_len > 1e-4 {
+            [
+                config.direction[0] / dir_len,
+                config.direction[1] / dir_len,
+                config.direction[2] / dir_len,
+            ]
+        } else {
+            [0.0, 1.0, 0.0]
+        };
+        let available = MAX_PARTICLES.saturating_sub(self.live.len());
+        let to_spawn = config.count.min(available);
+        let spread = if config.spread.is_finite() {
+            config.spread.clamp(0.0, 2.0)
+        } else {
+            0.5
+        };
+        for _ in 0..to_spawn {
+            let rx = base_dir[0] + self.next_signed() * spread;
+            let ry = base_dir[1] + self.next_signed() * spread;
+            let rz = base_dir[2] + self.next_signed() * spread;
+            let len = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
+            let vel = [
+                (rx / len) * config.speed.max(0.0),
+                (ry / len) * config.speed.max(0.0),
+                (rz / len) * config.speed.max(0.0),
+            ];
+            self.live.push(LiveParticle {
+                position: config.center,
+                velocity: vel,
+                age: 0.0,
+                lifetime: config.lifetime.max(0.03),
+                size: config.size.max(1e-3),
+                gravity: if config.gravity.is_finite() {
+                    config.gravity
+                } else {
+                    0.0
+                },
+                color_start: config.color_start,
+                color_end: config.color_end,
+            });
+        }
+        to_spawn
     }
 
     pub fn reset(&mut self) {
@@ -185,5 +289,28 @@ mod tests {
         assert!(sys.active_count() <= 55);
         sys.reset();
         assert_eq!(sys.active_count(), 0);
+    }
+
+    #[test]
+    fn spawn_burst_enforces_max_particles_cap() {
+        let mut sys = ParticleSystem3D::default();
+        let first = sys.spawn_burst(ParticleBurstConfig::muzzle_flash(
+            [0.0, 1.5, 0.0],
+            [0.0, 0.0, -1.0],
+        ));
+        assert_eq!(first, 6);
+        let overflow = sys.spawn_burst(ParticleBurstConfig {
+            count: MAX_PARTICLES + 500,
+            ..ParticleBurstConfig::sparks([0.0, 1.0, 0.0], [0.0, 1.0, 0.0])
+        });
+        assert_eq!(first + overflow, MAX_PARTICLES);
+        assert_eq!(sys.active_count(), MAX_PARTICLES);
+        assert_eq!(
+            sys.spawn_burst(ParticleBurstConfig::sparks(
+                [f32::NAN, 0.0, 0.0],
+                [0.0, 1.0, 0.0]
+            )),
+            0
+        );
     }
 }

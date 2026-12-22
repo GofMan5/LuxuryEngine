@@ -13,7 +13,10 @@ pub mod asset_stream;
 pub mod audio2;
 mod camera3d;
 pub mod decals;
+pub mod game_feel;
+pub mod game_sdk;
 pub mod hot_reload;
+pub mod hud_overlay;
 pub mod nav;
 pub mod particles3d;
 pub mod play3d;
@@ -38,13 +41,24 @@ pub use audio2::{
     SpatialVoiceInput,
 };
 pub use decals::{Decal3D, DecalKind, DecalRing3D};
+pub use game_feel::{
+    AnimBridge, AnimBridgeError, MAX_SOUND_EVENTS, SoundEvent3D, SoundEventQueue3D,
+};
+pub use game_sdk::{
+    ContactEdgeEvent, ContactEdgeKind, ContactEdgeTracker, CursorGrabRequest, FirstPersonCamera3D,
+    InputActionMap, Prefab3D, TriggerEdgeEvent, TriggerEdgeKind, despawn_entity, raycast_masked,
+    spawn_prefab, sphere_cast_masked,
+};
 pub use hot_reload::{DebouncedWatcher, HotReloadKind, HotReloadRegistry};
+pub use hud_overlay::{
+    HudBannerKind, HudOverlay3D, HudTextLabel, ScreenMarker3D, project_hud_marker,
+};
 pub use nav::{
     Blackboard, BtNode, BtStatus, ChunkedNavMesh, CrowdAgent, NAV_CELL_SIZE_M, NAV_TILE_SIZE_M,
     NavTile, OffMeshKind, OffMeshLink, PerceivedTarget, PerceptionConfig, evaluate_perception,
     find_path, step_crowd_orca,
 };
-pub use particles3d::ParticleSystem3D;
+pub use particles3d::{ParticleBurstConfig, ParticleSystem3D};
 pub use ui::{
     AlignItems, FlexDirection, FocusNavigator, InventoryGrid, InventorySlot, JustifyContent,
     LocalizationTable, NineSliceRects, RadialWheel, ScrollListState, UiNode, UiRect, UiStyle,

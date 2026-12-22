@@ -5,6 +5,11 @@ All notable changes are recorded from verified project history in [docs/project/
 ## [Unreleased]
 
 ### Added
+- **3D Game SDK Ergonomics & Game Feel facades (`crates/luxury-runtime`):**
+  - **`game_sdk.rs`:** `Prefab3D` + `spawn_prefab` / `despawn_entity` (validated bounds, `NaN`/duplicate-ID rejection), `raycast_masked` / `sphere_cast_masked` (reusing `World3D::raycast_with_filter` / `sphere_cast`, zero self-hit), double-buffered `ContactEdgeTracker` (`CollisionEnter`/`Stay`/`Exit` & `TriggerEnter`/`Exit`, zero steady-state heap allocations), `InputActionMap` (held/edge/axis states), `FirstPersonCamera3D` (`±89°` pitch clamp + smooth eye offset), and pure-data `CursorGrabRequest::{Free, Confined, Locked}`.
+  - **`game_feel.rs` + `particles3d.rs` + `anim/graph.rs`:** `ParticleBurstConfig` + `ParticleSystem3D::spawn_burst` (`muzzle_flash`/`sparks`, capped at `MAX_PARTICLES = 4096`), bounded FIFO `SoundEventQueue3D` (`MAX_SOUND_EVENTS = 64`, `play_sound_at` / `drain_into`), `AnimBridge` (`set_bool`/`set_float`/`fire_trigger` validated against `AnimGraph::states()`), forwarded cleanly through `PlaySession3D`.
+  - **`hud_overlay.rs`:** `egui`-independent `HudOverlay3D` (`crosshair`, `hitmarker`, `meter_bar`, `ammo_counter`, `world_prompt` via `project_hud_marker`/`world_to_screen`, `HudBannerKind::{Paused, GameOver, Victory}`, validated `OverlayQuad` output).
+  - **`tests/play_restart_soak.rs`:** `PlaySession3D` `20×` consecutive start/stop/restart soak test confirming zero leaks/drift/panics.
 - **Redesigned `luxury-editor` UI (`apps/editor/src/ui/*`) on pure `egui 0.35.0` + `CommandGateway` + `Undo` (zero new dependencies):**
   - Neutral graphite 4-tier theme (`ui/theme.rs`) with unified axis colors (`X=#E05252`, `Y=#5CC25A`, `Z=#4C8DFF`), `>= 24 px` interactive heights, DPI scaling, and `fade_in(false)` floating viewport HUD pills + RGB axis orientation triad (`ui/viewport_hud.rs`).
   - Top toolbar (`ui/toolbar.rs`) with `Schema vN`, dirty dot, `Undo`/`Redo`/`Save`, `Play`/`Pause`/`Step`/`Stop`, `Select [Q]`/`Move [W]`/`Rotate [E]`/`Scale [R]`, `World`/`Local` space toggle, `Snap`, backend badge, `Ctrl+K` palette trigger, and panel toggles.

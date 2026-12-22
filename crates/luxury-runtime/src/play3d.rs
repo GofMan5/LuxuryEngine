@@ -1,8 +1,10 @@
 //! Fixed-tick 3D play session. The host supplies elapsed time and input; simulation
 //! owns the bodies, while yaw and walk weight are presentation-only state.
 use crate::{
-    Aabb3, Body3D, ContactEvent3D, DecalKind, DecalRing3D, Move3D, OrbitCamera3D, ParticleSystem3D,
-    TriggerEvent3D, TriggerKind3D, Vec3, World3D, World3DError, build_foliage_draw_data,
+    Aabb3, AnimBridge, AnimBridgeError, AnimEvalResult, AnimGraph, Body3D, ContactEvent3D,
+    DecalKind, DecalRing3D, Move3D, OrbitCamera3D, ParticleBurstConfig, ParticleSystem3D,
+    SoundEvent3D, SoundEventQueue3D, TriggerEvent3D, TriggerKind3D, Vec3, World3D, World3DError,
+    build_foliage_draw_data,
     build_terrain_draw_data, build_water_draw_data, project_clip,
     scene3d_meshes::{
         FacingYaw, Locomotion, MeshBindError, MeshPose, ModelRenderCache,
@@ -70,6 +72,8 @@ pub struct PlaySession3D {
     interact_pending: bool,
     particles: ParticleSystem3D,
     decals: DecalRing3D,
+    sound_queue: SoundEventQueue3D,
+    anim_bridge: Option<AnimBridge>,
     terrain_doc: Option<Arc<TerrainDocument>>,
     primary_water: Option<WaterVolumeDocument>,
     day_night: Option<DayNightParams>,
@@ -111,6 +115,8 @@ impl PlaySession3D {
             interact_pending: false,
             particles: ParticleSystem3D::from_emitters(&scene.particle_emitters),
             decals: DecalRing3D::default(),
+            sound_queue: SoundEventQueue3D::default(),
+            anim_bridge: None,
             terrain_doc: scene.terrain.clone().map(Arc::new),
             primary_water: scene.waters.first().cloned(),
             day_night: None,
@@ -201,6 +207,58 @@ impl PlaySession3D {
 
     pub fn orbit_camera(&self) -> Option<&OrbitCamera3D> {
         self.follow.as_ref()
+    }
+
+    /// Emits a one-shot particle burst (sparks, muzzle flash, dust) capped at `MAX_PARTICLES`.
+    pub fn spawn_particle_burst(&mut self, config: ParticleBurstConfig) -> usize {
+        self.particles.spawn_burst(config)
+    }
+
+    /// Enqueues a spatial one-shot sound event for the host audio backend to drain.
+    pub fn play_sound_at(
+        &mut self,
+        position: [f32; 3],
+        asset_id: Uuid,
+        gain: f32,
+        pitch: f32,
+    ) -> bool {
+        self.sound_queue
+            .play_sound_at(position, asset_id, gain, pitch)
+    }
+
+    /// Drains queued 3D one-shot sound events into `out` (reusing buffer capacity).
+    pub fn drain_sound_events(&mut self, out: &mut Vec<SoundEvent3D>) {
+        self.sound_queue.drain_into(out);
+    }
+
+    /// Attaches an [`AnimGraph`] state machine controlled safely via [`AnimBridge`].
+    pub fn attach_anim_graph(&mut self, graph: AnimGraph) {
+        self.anim_bridge = Some(AnimBridge::new(graph));
+    }
+
+    pub fn set_anim_param_bool(&mut self, name: &str, value: bool) -> Result<(), AnimBridgeError> {
+        self.anim_bridge
+            .as_mut()
+            .ok_or_else(|| AnimBridgeError::UnknownParam(name.to_owned()))?
+            .set_bool(name, value)
+    }
+
+    pub fn set_anim_param_float(&mut self, name: &str, value: f32) -> Result<(), AnimBridgeError> {
+        self.anim_bridge
+            .as_mut()
+            .ok_or_else(|| AnimBridgeError::UnknownParam(name.to_owned()))?
+            .set_float(name, value)
+    }
+
+    pub fn fire_anim_trigger(&mut self, name: &str) -> Result<(), AnimBridgeError> {
+        self.anim_bridge
+            .as_mut()
+            .ok_or_else(|| AnimBridgeError::UnknownTrigger(name.to_owned()))?
+            .fire_trigger(name)
+    }
+
+    pub fn last_anim_step(&mut self, dt_secs: f32) -> Option<AnimEvalResult> {
+        self.anim_bridge.as_mut().map(|b| b.step(dt_secs))
     }
 }
 
@@ -597,6 +655,7 @@ impl PlaySession3D {
         self.world.restart_game()?;
         self.particles.reset();
         self.decals.clear();
+        self.sound_queue.clear();
         self.yaw = FacingYaw::facing(self.world.character_facing());
         self.locomotion = Locomotion::idle(WALK_FADE_SECONDS);
         let target = self.position()?;

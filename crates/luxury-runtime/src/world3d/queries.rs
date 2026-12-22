@@ -131,11 +131,39 @@ impl World3D {
         })
     }
 
+    /// Casts a ray filtered by collision `layer_mask` and optional ignored body (e.g. self capsule),
+    /// reusing `scratch` to avoid per-ray heap allocations in steady-state BVH queries.
+    pub fn raycast_with_filter(
+        &self,
+        origin: [f32; 3],
+        direction: [f32; 3],
+        max_distance: f32,
+        layer_mask: u32,
+        ignore: Option<Uuid>,
+        scratch: &mut Vec<u32>,
+    ) -> Option<RaycastHit3D> {
+        self.raycast_filtered_with_scratch(origin, direction, max_distance, scratch, |id, body| {
+            body.active && Some(id) != ignore && (body.collision_filter.layer & layer_mask) != 0
+        })
+    }
+
     pub(super) fn raycast_filtered(
         &self,
         origin: [f32; 3],
         direction: [f32; 3],
         max_distance: f32,
+        filter: impl FnMut(Uuid, &Body3D) -> bool,
+    ) -> Option<RaycastHit3D> {
+        let mut scratch = Vec::new();
+        self.raycast_filtered_with_scratch(origin, direction, max_distance, &mut scratch, filter)
+    }
+
+    pub(super) fn raycast_filtered_with_scratch(
+        &self,
+        origin: [f32; 3],
+        direction: [f32; 3],
+        max_distance: f32,
+        candidate_indices: &mut Vec<u32>,
         mut filter: impl FnMut(Uuid, &Body3D) -> bool,
     ) -> Option<RaycastHit3D> {
         if origin.iter().any(|v| !v.is_finite())
@@ -152,10 +180,10 @@ impl World3D {
         }
         let unit = (dir / len_sq.sqrt()).to_array();
         if let Some(bvh) = self.spatial.query_bvh(self.bodies.len()) {
-            let mut candidate_indices = Vec::with_capacity(32);
-            bvh.query_ray(origin, unit, max_distance, &mut candidate_indices);
+            candidate_indices.clear();
+            bvh.query_ray(origin, unit, max_distance, candidate_indices);
             let mut best: Option<RaycastHit3D> = None;
-            for idx in candidate_indices {
+            for &idx in candidate_indices.iter() {
                 let Some((body_id, body)) = self.bodies.get_by_index(idx as usize) else {
                     continue;
                 };

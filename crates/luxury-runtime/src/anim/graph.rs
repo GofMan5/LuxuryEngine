@@ -112,6 +112,10 @@ impl AnimGraph {
         self.current_state
     }
 
+    pub fn states(&self) -> &[AnimState] {
+        &self.states
+    }
+
     fn condition_met(&self, cond: &AnimCondition, norm_time: f32) -> bool {
         match cond {
             AnimCondition::BoolEq(k, v) => {

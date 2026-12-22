@@ -64,6 +64,7 @@ pub(crate) struct NativePlay3D {
     pub(crate) models: Arc<Vec<luxury_scene::ModelAsset>>,
     pub(crate) audio: Vec<luxury_scene::AudioAsset>,
     pub(crate) hud_scene: OverlayScene,
+    pub(crate) sound_scratch: Vec<luxury_runtime::SoundEvent3D>,
     pub(crate) paused: bool,
 }
 

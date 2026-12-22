@@ -2,6 +2,13 @@
 
 Дата актуального обновления: 2026-12-22. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Текущий срез 3D-движка (2026-12-22, `SoundEventQueue3D → Audio` + First Playable FPS Slice)
+
+- **`apps/player` — Провод `SoundEventQueue3D → Audio::play_at_3d` и изолированный FPS vertical slice (`first_fps_slice`, 2026-12-22):**
+  - **`apps/player/src/audio.rs`:** добавлен helper `drain_session_sound_events<B: Backend>(session, audio: Option<&mut AudioEngine<B>>, listener, scratch: &mut Vec<SoundEvent3D>) -> usize` с переиспользуемым `scratch` (0 steady-state аллокаций), безопасным no-op при `--no-audio` и предупреждениями в `stderr` для `Uuid::nil()` / ошибок; подключён в `app_3d.rs` после `sync_emitters_3d_occluded` (`NativePlay3D.sound_scratch`). Тест `audio::tests::drain_session_sound_events_plays_and_handles_no_audio_and_nil_asset` — **PASS**.
+  - **`apps/player/examples/first_fps_slice/{arena,main}.rs` (без правок `Cargo.toml`/`Cargo.lock` и без новых крейтов; `examples/game_sdk_template` нетронут):** закрытая арена `24×24 m` с сеткой, стенами, укрытиями, 6 динамическими целями, патрулирующим hazard-кубом и аптечкой поверх **всех** новых API SDK (`Prefab3D`/`spawn_prefab`/`despawn_entity`, `raycast_masked` 0 self-hit, `ContactEdgeTracker`, `InputActionMap`, `FirstPersonCamera3D`, `CursorGrabRequest`, `ParticleBurstConfig::sparks`, `DecalRing3D`, `SoundEventQueue3D`, `HudOverlay3D`).
+  - **Проверки:** `./tools/build.ps1 -Action verify` (12 крейтов, `fmt --check`, `clippy -D warnings`, `luxury-headless`) — **PASS**; `first_fps_slice` unit (`full_fps_loop_shoot_decal_burst_sound_victory_defeat_and_3x_restart`) — **PASS** (`0.65s`); `clippy --example first_fps_slice --all-targets -- -D warnings` — **PASS**; GPU offscreen `fps_slice_renders_arena_and_hud_offscreen` — **Vulkan `0.61s` & DX12 `1.14s` PASS** (`MAD = 0.0000/255`, `12 055 B` PNG, визуально проверен: небо без чёрной пустоты, все 6 мишеней в обзоре, вспышка, декаль, искры, hitmarker, прицел, HP/патроны, `TARGET 3HP`); native `--smoke` (`12` frames, `targets=6`, `shots=1`) — **Vulkan & DX12 PASS** на RTX 3060 (`target/` = **`7.923 GiB`**, `8 507 118 916` B). Чужой WIP (`gym.rs`, `story.rs`, `games/`, `anim/*`, `terrain.rs`, `prepass_encode.rs`, `encode.rs`, `ragdoll.rs`, `luxury-scene/src/lib.rs`) сохранён локально и **не** коммитится.
+
 ## Текущий срез 3D-движка (2026-12-22, 3D Game SDK Ergonomics + Game Feel + `HudOverlay3D`)
 
 - **`luxury-runtime` — Игровой SDK для первой 3D-игры (`game_sdk`, `game_feel`, `hud_overlay`, `play_restart_soak`, 2026-12-22):**

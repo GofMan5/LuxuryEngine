@@ -441,6 +441,37 @@ impl<B: Backend> AudioEngine<B> {
     }
 }
 
+/// Drains queued runtime [`luxury_runtime::SoundEvent3D`] requests and dispatches them to `audio`
+/// using a caller-owned reusable `scratch` buffer (zero steady-state allocations).
+///
+/// Safe no-op when `audio` is `None` (`--no-audio`) or `listener` is unavailable; logs warnings
+/// for `Uuid::nil()` or playback errors without panicking or interrupting the frame.
+pub fn drain_session_sound_events<B: Backend>(
+    session: &mut luxury_runtime::play3d::PlaySession3D,
+    audio: Option<&mut AudioEngine<B>>,
+    listener: Option<([f32; 3], [f32; 3], [f32; 3])>,
+    scratch: &mut Vec<luxury_runtime::SoundEvent3D>,
+) -> usize {
+    session.drain_sound_events(scratch);
+    let (Some(audio), Some((eye, fwd, up))) = (audio, listener) else {
+        return 0;
+    };
+    let mut played = 0usize;
+    for ev in scratch.iter() {
+        if ev.asset_id.is_nil() {
+            eprintln!("event=audio_warn reason=empty_sound_asset_id");
+            continue;
+        }
+        let scale = ev.gain.clamp(0.0, 1.0);
+        match audio.play_at_3d_scaled(Cue::Impact, eye, fwd, up, ev.position, scale) {
+            Ok(true) => played += 1,
+            Ok(false) => {}
+            Err(error) => eprintln!("event=audio_error asset={} error={error}", ev.asset_id),
+        }
+    }
+    played
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -612,5 +643,45 @@ mod tests {
         );
         audio.manager.backend_mut().on_start_processing();
         audio.manager.backend_mut().process();
+    }
+
+    #[test]
+    fn drain_session_sound_events_plays_and_handles_no_audio_and_nil_asset() {
+        let project = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../samples/polygon3d-project");
+        let loaded = luxury_scene::load_project(&project).unwrap();
+        let mut session =
+            luxury_runtime::play3d::PlaySession3D::new(loaded.scene.scene3d.as_ref().unwrap())
+                .unwrap();
+        let mut scratch = Vec::with_capacity(8);
+
+        // --no-audio drains safely without panicking.
+        session.play_sound_at([1.0, 1.0, 0.0], Uuid::from_u128(55), 0.8, 1.0);
+        let played_none = drain_session_sound_events::<MockBackend>(
+            &mut session,
+            None,
+            Some(([0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0])),
+            &mut scratch,
+        );
+        assert_eq!(played_none, 0);
+        assert_eq!(scratch.len(), 1);
+
+        // Valid asset plays through MockBackend; Uuid::nil() is skipped safely.
+        let settings = AudioManagerSettings::<MockBackend> {
+            backend_settings: MockBackendSettings {
+                sample_rate: SAMPLE_RATE,
+            },
+            ..Default::default()
+        };
+        let mut audio = AudioEngine::with_settings(settings).unwrap();
+        session.play_sound_at([0.0, 1.0, -2.0], Uuid::nil(), 0.8, 1.0);
+        session.play_sound_at([2.0, 1.0, -2.0], Uuid::from_u128(77), 0.75, 1.0);
+        let played = drain_session_sound_events(
+            &mut session,
+            Some(&mut audio),
+            Some(([0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0])),
+            &mut scratch,
+        );
+        assert_eq!(played, 1);
     }
 }

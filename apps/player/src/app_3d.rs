@@ -256,6 +256,16 @@ impl App {
         if let (Some(audio), Some((eye, fwd, up))) = (self.audio.as_mut(), listener) {
             audio.sync_emitters_3d_occluded(emitters_doc, eye, fwd, up, audio2_gains.as_ref());
         }
+        audio::drain_session_sound_events(
+            &mut play.session,
+            if !self.options.smoke && self.options.benchmark_frames.is_none() {
+                self.audio.as_mut()
+            } else {
+                None
+            },
+            listener,
+            &mut play.sound_scratch,
+        );
         let mut frame = frame_task.join()?;
         if let Some(client) = self.net_client.as_mut() {
             let move_xz = if input.move_xz_milli != [0, 0] {

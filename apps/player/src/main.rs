@@ -170,6 +170,7 @@ fn main() -> AppResult<()> {
                 models: Arc::new(project.models),
                 audio: project.audio,
                 hud_scene: hud::initial_scene(),
+                sound_scratch: Vec::with_capacity(luxury_runtime::MAX_SOUND_EVENTS),
                 paused: false,
             });
             (SpriteScene::default(), SpriteCamera::default(), None)

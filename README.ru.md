@@ -12,7 +12,7 @@
 [![CI](https://github.com/GofMan5/LuxuryEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/GofMan5/LuxuryEngine/actions/workflows/ci.yml)
 [![Security Audit](https://github.com/GofMan5/LuxuryEngine/actions/workflows/audit.yml/badge.svg)](https://github.com/GofMan5/LuxuryEngine/actions/workflows/audit.yml)
 ![License MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
-![Release 0.1.0-rc3](https://img.shields.io/badge/release-0.1.0--rc3-orange)
+![Release 0.1.0-rc4](https://img.shields.io/badge/release-0.1.0--rc4-orange)
 
 [English](README.md) | **Русский**
 
@@ -22,7 +22,7 @@
 
 **Осознанные non-goals для 1.0:** не клон Unreal Engine, без C++-ядра, без собственного RHI/аллокатора/async executor, без plugin ABI, без релизных гейтов Linux/mobile/web/consoles. Существующий 2D-фундамент сохранён за рамками 1.0 ([ADR-023](docs/architecture/ADR.md)).
 
-> **Статус:** `0.1.0-rc3` (неподписанный pre-1.0 кандидат, `publish = false`). Двойная лицензия: [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE). Заменяет `0.1.0-rc2` (закрыты CVE в `serde_json`, исправлена сортировка early-Z окклюдеров).
+> **Статус:** `0.1.0-rc4` (неподписанный pre-1.0 кандидат, `publish = false`). Двойная лицензия: [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE). Заменяет `0.1.0-rc3` (новый UI редактора, 3D Game SDK, стек персонажа, MSAA terrain depth pass и 3 играбельных демо).
 
 <p align="center">
   <img src="docs/media/editor-1280x720.png" alt="3D-редактор LuxuryEngine (1280x720, Vulkan)" width="960" />
@@ -169,7 +169,7 @@ flowchart TD
 | `overdraw_1024` | 1 024 света + 4 096 частиц | `3.615 ms` (`276.6 FPS`) | `4.668 ms` (`cpu 1.255`) | `d=4 ind=4 p=5 bg=7` |
 | `overload_cliffs` | 8 сценариев перегрузки + recovery | **`8/8 PASS`** | **`8/8 PASS`** | — |
 
-Подробности и история замеров: [docs/project/STATUS.md](docs/project/STATUS.md) и [docs/project/RELEASE_NOTES_0.1.0-rc3.md](docs/project/RELEASE_NOTES_0.1.0-rc3.md).
+Подробности и история замеров: [docs/project/STATUS.md](docs/project/STATUS.md) и [docs/project/RELEASE_NOTES_0.1.0-rc4.md](docs/project/RELEASE_NOTES_0.1.0-rc4.md).
 
 ---
 
@@ -219,9 +219,9 @@ cargo run --release --offline --locked -p luxury-runtime --example cpu_scaling
 **Релизный кандидат (пишется в `dist/`, не коммитится в Git):**
 
 ```powershell
-./tools/release-rc.ps1 -Label 0.1.0-rc3
+./tools/release-rc.ps1 -Label 0.1.0-rc4
 $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLowerInvariant()
-./tools/test-archive.ps1 -ArchivePath ./dist/LuxuryEngine-0.1.0-rc3-windows-x64/LuxuryEngine-0.1.0-rc3-windows-x64.zip -ExpectedLockSha256 $lockSha -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -Backend vulkan
+./tools/test-archive.ps1 -ArchivePath ./dist/LuxuryEngine-0.1.0-rc4-windows-x64/LuxuryEngine-0.1.0-rc4-windows-x64.zip -ExpectedLockSha256 $lockSha -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -Backend vulkan
 ./tools/test-package.ps1 -PackageDirectory <extracted-dir> -Backend vulkan -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -NoAudio
 ```
 
@@ -248,7 +248,7 @@ $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLow
 
 ## Статус, известные ограничения и план до 1.0
 
-**Подтверждено локально на `0.1.0-rc3`:**
+**Подтверждено локально на `0.1.0-rc4`:**
 - `./tools/build.ps1 -Action verify` (12 крейтов, `fmt`, `clippy -D warnings`, тесты, `luxury-headless`): **PASS**.
 - `run-3d-suite.ps1 -Backend both -NoVideo -IncludeExtraGpuSuites`, `luxury-render` (`12/12`), `ssao_diff_gpu`, `openworld_gpu`: **PASS** на Vulkan и DX12.
 - `cargo-audit` Security CI: закрыты 3 CVE `serde_json` (`RUSTSEC-2026-0650/0659/0649`, `=1.0.157`), обновлены yanked `serde`/`pin-project-lite`; узкое исключение для транзитивного `chrono 0.4.45` (`RUSTSEC-2026-0543`).

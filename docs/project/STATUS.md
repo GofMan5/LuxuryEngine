@@ -2,6 +2,11 @@
 
 Дата актуального обновления: 2026-12-22. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Подготовка `v0.1.0-rc4` (2026-12-22, база `a95f2d2`)
+
+- Созданы [RELEASE_NOTES_0.1.0-rc4.md](RELEASE_NOTES_0.1.0-rc4.md), обновлены `CHANGELOG.md`, `README.md`, `README.ru.md` и `ROADMAP.md` (бейдж/ссылка `0.1.0-rc4`). `Cargo.toml` и `Cargo.lock` без изменений с `85d2bc7` (зелёный `audit.yml`).
+- Разгрузка кэша перед сборкой: `cargo clean --profile dev` (`target/`: **`8.279 GiB → 3.572 GiB`**, `-4.707 GiB`, `5 703` файла, `release`-кэш сохранён, свободно на `D:` `13.68 GiB`).
+
 ## Текущий срез 3D-движка (2026-12-22, `character-gym` + `quiet-bay-beacon` в `main`)
 
 - **Атомарная публикация обоих пакетов (`f0fcc57`, `b18b2d7`) + чистый `git status`:**

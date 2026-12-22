@@ -1,8 +1,12 @@
 # Changelog
 
-All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc3.md](docs/project/RELEASE_NOTES_0.1.0-rc3.md). Release candidates are unsigned pre-1.0 builds.
+All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc4.md](docs/project/RELEASE_NOTES_0.1.0-rc4.md). Release candidates are unsigned pre-1.0 builds.
 
 ## [Unreleased]
+
+## [0.1.0-rc4] — 2026-12-22
+
+Supersedes `v0.1.0-rc3` (`85d2bc7 → a95f2d2`) with the redesigned `egui 0.35.0` 3D editor UI, 3D Game SDK & Game Feel facades, rigged character locomotion / foot IK / ragdoll stack, MSAA terrain depth pass, modular `story/*` sidecar, and 3 playable 3D demos (`first_fps_slice`, `character-gym`, `quiet-bay-beacon`). `Cargo.toml` and `Cargo.lock` are unchanged since `0.1.0-rc3`.
 
 ### Added
 - **Rigged Character Stack & Test Gym (`f0fcc57`, `games/character-gym/`):** Blender 5.3.1 humanoid (`20` bones, `4` clips w/ root motion), `anim/{root_motion,locomotion,foot_ik,character_rig}.rs`, world-anchored ragdoll joints, `apps/player/src/gym.rs`, `character_stack.rs` (`4/4`), and `character_gym_gpu.rs` (`Vulkan` & `DX12`).

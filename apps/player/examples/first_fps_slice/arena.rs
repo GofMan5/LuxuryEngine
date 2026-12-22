@@ -84,6 +84,7 @@ pub struct FpsSlice {
     pub targets: Vec<TargetState>,
     pub hazard_active: bool,
     pub hazard_phase: f32,
+    pub hazard_pos: [f32; 3],
     pub hazard_cooldown: f32,
     pub medkit_id: Option<Uuid>,
     pub restart_count: u32,
@@ -121,6 +122,7 @@ impl FpsSlice {
             targets: Vec::with_capacity(TARGET_SPAWNS.len()),
             hazard_active: true,
             hazard_phase: 0.0,
+            hazard_pos: [4.2, 0.8, 5.0],
             hazard_cooldown: 0.0,
             medkit_id: None,
             restart_count: 0,
@@ -160,6 +162,7 @@ impl FpsSlice {
         self.shots_fired = 0;
         self.shots_hit = 0;
         self.hazard_phase = 0.0;
+        self.hazard_pos = [4.2, 0.8, 5.0];
         self.hazard_cooldown = 0.0;
         self.rebuild_world()
     }
@@ -267,23 +270,8 @@ impl FpsSlice {
             });
         }
 
-        // Patrolling red hazard drone cube.
-        let hazard_prefab = Prefab3D {
-            half_extents: [0.6, 0.6, 0.6],
-            dynamic: false,
-            collision_filter: CollisionFilter {
-                layer: CollisionFilter::LAYER_WORLD,
-                mask: u32::MAX,
-            },
-            ..Prefab3D::default()
-        };
-        spawn_prefab(
-            &mut self.world,
-            &hazard_prefab,
-            [4.2, 0.8, 5.0],
-            Quat::IDENTITY,
-            Some(HAZARD_ID),
-        )?;
+        // Patrolling red hazard drone (kinematic position tracked directly).
+        self.hazard_pos = [4.2, 0.8, 5.0];
         self.hazard_active = true;
 
         // Medkit pickup cube.
@@ -501,16 +489,10 @@ impl FpsSlice {
         self.world.step(Duration::from_secs_f32(dt), mv)?;
         self.input.begin_tick();
 
-        // Update patrolling hazard cube position.
+        // Update patrolling hazard drone position (no WIP World3D setter needed).
         if self.hazard_active {
             self.hazard_phase += dt * 1.6;
-            let hx = self.hazard_phase.cos() * 4.2;
-            let _ = self.world.set_body_pose_and_velocity(
-                HAZARD_ID,
-                [hx, 0.8, 5.0],
-                Quat::IDENTITY,
-                [0.0; 3],
-            );
+            self.hazard_pos = [self.hazard_phase.cos() * 4.2, 0.8, 5.0];
         }
 
         // ContactEdgeTracker checks contact transitions cleanly without duplicate spam.
@@ -529,8 +511,7 @@ impl FpsSlice {
 
             if self.hazard_active
                 && self.hazard_cooldown <= 0.0
-                && let Some(haz) = self.world.body(HAZARD_ID)
-                && (ppos - Vec3::from_array(haz.position)).length() < 1.35
+                && (ppos - Vec3::from_array(self.hazard_pos)).length() < 1.35
             {
                 self.hazard_cooldown = 0.65;
                 self.apply_damage(25.0);
@@ -539,7 +520,7 @@ impl FpsSlice {
                     body_a: PLAYER_ID,
                     body_b: HAZARD_ID,
                     impact_speed: 6.0,
-                    point: haz.position,
+                    point: self.hazard_pos,
                     normal: [0.0, 1.0, 0.0],
                 }]);
             }
@@ -634,13 +615,11 @@ impl FpsSlice {
                 });
             }
         }
-        if self.hazard_active
-            && let Some(haz) = self.world.body(HAZARD_ID)
-        {
+        if self.hazard_active {
             boxes.push(OrientedBox3 {
-                center: haz.position,
-                half_extents: haz.effective_half_extents(),
-                rotation_xyzw: haz.rotation.to_array(),
+                center: self.hazard_pos,
+                half_extents: [0.6, 0.6, 0.6],
+                rotation_xyzw: Quat::IDENTITY.to_array(),
                 tint: [0.88, 0.14, 0.24, 1.0],
             });
         }

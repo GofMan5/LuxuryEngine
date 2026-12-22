@@ -8,7 +8,7 @@ publish.workspace = true
 [dependencies]
 egui = { version = "=0.35.0", default-features = false, features = ["default_fonts"] }
 egui-wgpu = { version = "=0.35.0", default-features = false }
-egui-winit = { version = "=0.35.0", default-features = false, features = ["bytemuck", "x11", "wayland"] }
+egui-winit = { version = "=0.38.1", default-features = false, features = ["bytemuck", "x11", "wayland"] }
 luxury-core = { path = "../../crates/luxury-core" }
 luxury-mcp = { path = "../../crates/luxury-mcp" }
 luxury-render = { path = "../../crates/luxury-render" }

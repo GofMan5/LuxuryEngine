@@ -4,8 +4,7 @@ use crate::{
     Aabb3, AnimBridge, AnimBridgeError, AnimEvalResult, AnimGraph, Body3D, ContactEvent3D,
     DecalKind, DecalRing3D, Move3D, OrbitCamera3D, ParticleBurstConfig, ParticleSystem3D,
     SoundEvent3D, SoundEventQueue3D, TriggerEvent3D, TriggerKind3D, Vec3, World3D, World3DError,
-    build_foliage_draw_data,
-    build_terrain_draw_data, build_water_draw_data, project_clip,
+    build_foliage_draw_data, build_terrain_draw_data, build_water_draw_data, project_clip,
     scene3d_meshes::{
         FacingYaw, Locomotion, MeshBindError, MeshPose, ModelRenderCache,
         build_instances_for_bodies, derive_local_lights_with_scene, fit_instance_shadow_cascades,

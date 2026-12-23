@@ -163,6 +163,13 @@
 
 **Последствия и проверка.** Нулевая внешняя сетевая transitive-зависимость и zero `unsafe`; подтверждено доставкой `200/200` упорядоченных сообщений при `20%` потерь + джиттере и интеграционным loopback-тестом `luxury-server`. Пересмотр — при появлении требования интернет-NAT-punchthrough или шифрования уровня DTLS/Noise на внешнем публичном хостинге.
 
+## ADR-026 — Атомарная миграция `wgpu 30.0.2` + `egui 0.38.1` + `skrifa 0.49.0` (accepted 2026-12-23)
+
+- **Контекст:** Dependabot открыл PR `#2–#5` на `egui 0.38.1` (`egui-wgpu 0.38.1` требует `wgpu ^30.0`) и `skrifa 0.50.0`. При этом `epaint 0.38.1` зависит от `skrifa ^0.49.0` (`read-fonts ^0.46.0`), поэтому `skrifa 0.50.0` привёл бы к дублированию `skrifa` и `read-fonts` в `Cargo.lock`.
+- **Решение:** Выполнить единую атомарную миграцию `wgpu 29.0.4 → 30.0.2`, `egui`/`egui-wgpu`/`egui-winit`/`epaint_default_fonts 0.35.0 → 0.38.1`, и выровнять `skrifa` в `apps/player` на `=0.49.0` (0 дубликатов `wgpu`/`naga`/`egui`/`epaint`/`winit`/`font-types`/`read-fonts`/`skrifa`). `skrifa 0.50.0` откладывается до следующего обновления `egui`/`epaint`.
+- **Изменения API:** `wgpu::VertexState::buffers` (`&[Option<VertexBufferLayout>]`), `BufferSlice::get_mapped_range() -> Result<BufferView, MapRangeError>` (явная обработка без `unwrap`/`expect` в production), `Queue::present(frame)` вместо `SurfaceTexture::present()`, директива `enable wgpu_binding_array;` в `mesh_bindless.wgsl` (`naga 30.0.2`); `egui 0.38` / `epaint 0.38`: `textures.set` хранит `SmallVec<[ImageDelta; 1]>`, `TexturesDelta::clear()` обязателен перед drop (в т.ч. в `EguiOverlayRenderer::paint_to_view`, `Drop`, `--headless-check` и unit-тестах), `Visuals::code.bg_color`, `Id::unique`, удалён `RawInput::modifiers` (в тестах используется `Event::ModifiersChanged`). Также заменены missing-glyph символы `↺`/`→` в UI редактора на ASCII `Reset`/`->`.
+- **Последствия:** `20` прямых / `219` внешних крейтов Windows (`0` без лицензии, `0` non-`crates.io`, `0` GPL-only/AGPL-only). `winit 0.30.13` и `unsafe_code = "forbid"` сохранены без изменений.
+
 ## ADR-025 — Формат потоковых архивов `.luxpak` (`4 KiB` выравнивание, чистый Rust LZ77, отложенный внешний транскодинг/скриптинг) (accepted 2026-12-08)
 
 **Проблема.** Открытый мир 4×4 км требует выборочного zero-wait стриминга отдельных LOD-уровней и мипов с защитой от повреждений и compression bombs без добавления C/C++ обвязок (`zstd-sys`/`lz4-sys`) или `wasmtime`/`mlua` до отдельного security-аудита.

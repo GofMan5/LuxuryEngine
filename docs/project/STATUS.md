@@ -2,6 +2,24 @@
 
 Дата актуального обновления: 2026-12-23. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Миграция `1.1` — `wgpu 29.0.4 → 30.0.2` + `egui 0.35 → 0.38.1` + `skrifa 0.42.1 → 0.49.0` (`ADR-026`, 2026-12-23)
+
+- **Версии (`0` дубликатов `wgpu`, `naga`, `egui`, `epaint`, `winit`, `font-types`, `read-fonts`, `skrifa` в `Cargo.lock`):**
+  - `wgpu`: `29.0.4 → 30.0.2` (`naga 30.0.2`, `wgpu-core/hal/types 30.0.2`)
+  - `egui`, `egui-wgpu`, `egui-winit`, `epaint_default_fonts`: `0.35.0 → 0.38.1`
+  - `skrifa`: `0.42.1 → 0.49.0` *(выровнен под `epaint 0.38.1`, который требует `skrifa ^0.49.0` и `read-fonts ^0.46.0`, чтобы избежать дублирования версий в `Cargo.lock`)*
+  - `winit`: `0.30.13` (без изменений, точное совпадение с `egui-wgpu`/`egui-winit 0.38.1`).
+  - [THIRD_PARTY_NOTICES.md](../architecture/THIRD_PARTY_NOTICES.md): `20` прямых / **`219`** внешних крейтов Windows (`luxury-player`: `186`, `luxury-editor`: `210`, `0` без лицензии, `0` non-`crates.io`, `0` GPL-only/AGPL-only).
+- **Исправленные API/runtime изменения (минимальный дифф, `unsafe_code = "forbid"`):**
+  - `crates/luxury-render`: `VertexState::buffers` (`&[Option<VertexBufferLayout>]`), fallible `BufferSlice::get_mapped_range()` (без `unwrap`/`expect` в production), `Queue::present(frame)`, директива `enable wgpu_binding_array;` в `mesh_bindless.wgsl` (`naga 30.0.2`).
+  - `apps/editor`: `textures.set` `SmallVec<[ImageDelta; 1]>`, обязательный `TexturesDelta::clear()` (`EguiOverlayRenderer::paint_to_view`, `Drop` для `EguiOverlayRenderer` и `EditorApp`, сохранение `frame_textures` при пропуске `paint_overlay`, `--headless-check`, `ui_frame` в тестах), `Visuals::code.bg_color`, `Id::unique`, `Event::ModifiersChanged` вместо удалённого `RawInput::modifiers` в тестах.
+  - **Визуальный аудит `egui 0.38.1` (4 PNG: `1280×720` @ `100%/125%/150%`, `1920×1080`):** выявлены tofu-глифы `[]` на кнопках `↺` (регрессия `epaint_default_fonts 0.38.1`) и `Upgrade → v11`; заменены на чёткий ASCII `Reset` и `->`. Повторный скриншот `1280×720` подтвердил отсутствие `[]` и корректную вёрстку; временные PNG удалены.
+- **Перф и VRAM `wgpu 29.0.4 → 30.0.2` (`stress_bench --release`, `RTX 3060`, фон `38% 18.2W` до / `42% 18.7W` после, `3–4%` по завершении):**
+  - **`VRAM` (`rt_mib`):** полностью идентичен на всех 6 тирах (`154.22 / 261.16 / 838.60 / 154.22 / 145.01 / 154.22 MiB`).
+  - **Vulkan `total_frame_ms`:** `tier3_5k_720p` `1.375 → 1.271 ms` (`-7.6%`), `tier3_5k_1080p` `2.256 → 2.356 ms` (`+4.4%`), `res_4k_4x` `5.884 → 6.443 ms` (`+9.5%`), `mat_1024` `1.763 → 1.700 ms` (`-3.6%`), `skin_500` `1.785 → 1.684 ms` (`-5.7%`), `highpoly_10m` `7.894 → 8.082 ms` (`+2.4%`), `overload_cliffs` **`8/8 PASS`**.
+  - **DX12 `total_frame_ms`:** `tier3_5k_720p` `1.619 → 1.726 ms` (`+6.6%`), `tier3_5k_1080p` `2.668 → 2.812 ms` (`+5.4%`), `res_4k_4x` `7.883 → 8.274 ms` (`+5.0%`, `SceneMain 5.811 → 5.783`), `mat_1024` `2.438 → 2.377 ms` (`-2.5%`), `skin_500` `2.195 → 2.343 ms` (`+6.7%`), `highpoly_10m` `11.584 → 12.799 ms` (`+10.5%`, **`SceneMain 6.061 → 5.843 ms` `-3.6%`**, разница в `ShadowC2/C3` от фоновой нагрузки), `overload_cliffs` **`8/8 PASS`**.
+- **Проверки:** `./tools/build.ps1 -Action verify` (12 крейтов, `fmt --check`, `clippy -D warnings`, `headless`) **PASS** (`target/` = `7.179 GiB` после `verify`, **`8.437 GiB`** после release-сборки `stress_bench` и GPU-сьютов); GPU-матрица **Vulkan & DX12**: `luxury-render --lib` **`12/12`** (Vk перепроверен после `enable wgpu_binding_array;` + `44/44` unit), `ssao_diff_gpu` (бит-в-бит: `0.0330/52.81/0.8324` Vk, `0.0333/52.73/0.8218` DX12), `luxury-editor --bin` **`4/4`** + `27/27` unit + `mcp_write_stdio` **`1/1`** + `--headless-check` + native `--smoke frames=8` (Vk & DX12), `openworld_gpu`, `character_gym_gpu`, `quiet_bay_gpu`, `first_fps_slice` (GPU + native `--smoke frames=12` Vk & DX12) — **все PASS**.
+
 ## Цикл `1.1` — гигиена релизов, аудит `egui`/`skrifa` и доводка `half_res_ssao` (2026-12-23, база `e90229f` / `v0.1.0`)
 
 - **Гигиена релизов и GitHub:**

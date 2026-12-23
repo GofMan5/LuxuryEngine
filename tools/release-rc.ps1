@@ -107,6 +107,28 @@ foreach ($zf in @($userZip, $symbolsZip)) {
 }
 
 $utf8 = [Text.UTF8Encoding]::new($false)
+$directExternalCount = 0
+$totalExternalWinCount = 0
+$metaRaw = & cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1
+if ($LASTEXITCODE -ne 0) {
+    throw "cargo metadata failed while computing dependency counts (exit $LASTEXITCODE)."
+}
+$meta = ($metaRaw -join "`n") | ConvertFrom-Json
+$wsSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($id in $meta.workspace_members) { $null = $wsSet.Add([string]$id) }
+$directSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($pkg in $meta.packages) {
+    if (-not $wsSet.Contains([string]$pkg.id)) { $totalExternalWinCount++ }
+}
+foreach ($node in $meta.resolve.nodes) {
+    if ($wsSet.Contains([string]$node.id)) {
+        foreach ($depId in $node.dependencies) {
+            if (-not $wsSet.Contains([string]$depId)) { $null = $directSet.Add([string]$depId) }
+        }
+    }
+}
+$directExternalCount = $directSet.Count
+
 $buildManifest = [ordered]@{
     schema = 'luxury-rc-build-manifest-v1'
     label = $Label
@@ -120,8 +142,8 @@ $buildManifest = [ordered]@{
     cargo_lock_sha256 = $lockHash
     symbols_separated = $true
     signed = $false
-    direct_external_crates = 20
-    total_external_crates_win = 205
+    direct_external_crates = $directExternalCount
+    total_external_crates_win = $totalExternalWinCount
     binaries = $binEntries
     symbols = $symbolEntries
     archives = $archiveEntries

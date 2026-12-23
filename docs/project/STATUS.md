@@ -1,6 +1,18 @@
 # Статус LuxuryEngine
 
-Дата актуального обновления: 2026-12-22. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
+Дата актуального обновления: 2026-12-23. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
+
+## Опубликован GA-релиз `v0.1.0` (2026-12-23, `source_vcs = 12c70a15457d1c2d1b1820b2df12a92520cb2fd4`)
+
+- **Финальный релиз (unsigned Windows x64 GA, `isDraft=false`, `isPrerelease=false`):** https://github.com/GofMan5/LuxuryEngine/releases/tag/v0.1.0 (`GO`; ручной плейтест, живое аудио, ввод, Windows Narrator и чистая внешняя Windows x64 машина — `PASS`).
+- **GitHub Actions:** `release.yml` run **`51285917224`** (**PASS**, `12m12s`), `ci.yml` run **`51285460064`** (**PASS**, `2m10s`), `audit.yml` run **`51134162990`** (**PASS**, `13s`, строгий `cargo audit --deny warnings` без исключений).
+- **SHA-256 опубликованных ассетов (`4/4` OK, `FORBIDDEN=0`, `18` записей в user zip):**
+  - `LuxuryEngine-0.1.0-windows-x64.zip` (`14 731 569` B, `14.05 MiB`): `8d98e3b29e3815838a528a27b65db320d1ac1e9cae2ee7748dd6bcce4f7b65ad`
+  - `LuxuryEngine-0.1.0-windows-x64-symbols.zip` (`39 579 834` B, `37.75 MiB`): `82c8d8f19424ac58c77a3b98f68a48961d8f67012baa352c587b892caf8cdaff`
+  - `build-manifest.json` (`2 002` B): `0b3a023a36c0f1ec7df9498facc5ea555e318d2221ac0b54ce109e927759a64d`
+  - `RELEASE_NOTES.md` ([RELEASE_NOTES_0.1.0.md](RELEASE_NOTES_0.1.0.md) неизменён): `f63672431f3f86bfc3f21e10e582dc82826ed73050cb0fd8bd48813f09d68f2f`
+- **Локальная матрица на скачанных CI-байтах:** `test-archive.ps1` (Vulkan + tamper refusals) **PASS**; `test-package.ps1` (пробелы+кириллица, NTFS ACL RO, `editor-native-smoke`, `server` loopback) — **Headless `17/17`, Vulkan `22/22`, DX12 `22/22` PASS**; `editor --headless-check` **PASS**; `server --smoke-ticks 10` **PASS**; `quiet-bay-beacon` (`--validate-project`, `--simulate-story`, `--smoke` **Vk & DX12**) **PASS**; `character-gym` (`--validate-project`, `--smoke` **Vk & DX12**) **PASS**.
+- **Прочее:** на `v0.1.0-rc4` добавлена заметка `[!NOTE]` `Superseded by v0.1.0`; `target/` = **`7.656 GiB`**, `dist/` = **`859.21 MiB`** (`LuxuryEngine-0.1.0-windows-x64` = `51.80 MiB`). Косметическая заметка на `1.1`: в `tools/release-rc.ps1:124` осталось константное `total_external_crates_win = 205` (факт после PR #6 — `206`).
 
 ## Предрелизная синхронизация перед `v0.1.0` (2026-12-22: `v0.1.0-rc4` опубликован + PR #6 слит)
 

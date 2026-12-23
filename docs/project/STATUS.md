@@ -2,6 +2,28 @@
 
 Дата актуального обновления: 2026-12-23. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Цикл `1.1` — гигиена релизов, аудит `egui`/`skrifa` и доводка `half_res_ssao` (2026-12-23, база `e90229f` / `v0.1.0`)
+
+- **Гигиена релизов и GitHub:**
+  - [release-rc.ps1](../../tools/release-rc.ps1): хардкод `direct_external_crates = 20` / `total_external_crates_win = 205` заменён на динамический подсчёт через `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1` (`20` / `206`, PS 5.1 AST OK).
+  - Созданы недостающие GitHub-метки `dependencies` (`#0366d6`) и `rust` (`#dea584`).
+- **Аудит совместимости Dependabot PR `#2–#5` (без форсирования несовместимых major-обновлений):**
+  - `PR #4` (`egui-wgpu 0.35.0 → 0.38.1`) требует **`wgpu 30.0.2`** (несовместимо с закреплённым `wgpu = "=29.0.4"`).
+  - `PR #3` (`skrifa 0.42.1 → 0.50.0`) дублирует стек шрифтов (`font-types 0.12.7` / `read-fonts 0.47.0` / `skrifa 0.50.0` рядом с `0.11.3` / `0.39.2` / `0.42.1` для `epaint 0.35.0`).
+  - `PR #2/#3/#4/#5` отложены единым пакетом в будущую миграцию `wgpu 30 + egui 0.38 + skrifa 0.50` (комментарии опубликованы в PR `#3` и `#4`; `Cargo.toml` / `Cargo.lock` не менялись).
+- **Доводка `half_res_ssao` ([ssao_upsample.wgsl](../../crates/luxury-render/src/ssao_upsample.wgsl), [ssao_diff_gpu.rs](../../crates/luxury-render/tests/ssao_diff_gpu.rs)):**
+  - Добавлены точный fast-path переиспользования `(2p+1, 2p+1)` (`0` ошибок для 25% пикселей) + fallback на `eval_full_res_ssao` по аффинному лапласиану обратной глубины (`rel_lap > 0.015`, силуэты/складки) и разбросу AO (`ao_max - ao_min > 0.14`).
+  - **Точность Before → After (`ssao_diff_gpu`, `1280×720`):**
+    - **Vulkan:** `mae 0.1873 →` **`0.0330`**, `non_edge_mae 0.0844 →` **`0.0151`**, `bias +0.0082 →` **`-0.0037`**, `psnr_db 44.32 →` **`52.81 dB`**, `max_diff 57 →` **`35`**, `edge_mae 5.0811 →` **`0.8324`** (`-83.6%`).
+    - **DX12:** `mae 0.1876 →` **`0.0333`**, `non_edge_mae 0.0837 →` **`0.0156`**, `bias +0.0089 →` **`-0.0046`**, `psnr_db 44.31 →` **`52.73 dB`**, `max_diff 58 →` **`31`**, `edge_mae 5.1303 →` **`0.8218`** (`-84.0%`).
+  - **Замер `4K` (`stress_bench --release`, `RTX 3060`, Vulkan `res_4k_4x` vs `res_4k_4x_half_ssao`):**
+    - Без refinement (baseline): `SSAO 1.250 → 0.283 + 0.265 = 0.548 ms` (**`-56.2%`**, `total_frame_ms 7.236 → 5.919 ms`), но `edge_mae = 5.08 > 3.0`.
+    - Чисто геометрический порог (`rel_lap > 0.015`): `edge_mae = 3.81 / 3.87`, `SSAO 0.413 + 0.500 = 0.913 ms` (`-25.3%`).
+    - С AO-spread + `rel_lap > 0.008`: `edge_mae = 0.12 / 0.11`, `psnr_db = 58.42 / 58.32 dB`, `SSAO 0.315 + 0.639 = 0.954 ms` (`-22.0%`).
+    - Итоговый вариант (`(2p+1)` reuse + `rel_lap > 0.015` + `ao_spread > 0.14`): `edge_mae = 0.83 / 0.82`, `psnr_db = 52.81 / 52.73 dB`, `total_frame_ms 6.906 →` **`6.449 ms`** (`144.8 → 155.1 FPS`, `SSAO 0.474 + SSAOUpsample 0.622 = 1.096 ms` vs `1.148 ms` full-res, `-4.5%` / `-21%` при базовом `SSAO 0.283`).
+  - **Решение по флагу:** `half_res_ssao` **остаётся opt-in (`false` по умолчанию)** — условие `edge_mae <= 3.0` и `psnr >= 42 dB` с запасом выполнено (`0.83` / `52.8 dB`), но `>= 40%` ускорения SSAO на 5 000-боксовой `4K`-сцене `res_4k_4x` не достигнуто из-за высокой плотности рёбер и warp divergence. Пороги в `ssao_diff_gpu.rs` ужесточены (`mae < 0.08`, `psnr > 50.0`, `edge_mae < 1.5`).
+- **Проверки:** `./tools/build.ps1 -Action verify` (12 крейтов, `fmt --check`, `clippy -D warnings`, `headless`) **PASS** (`target/` = `7.660 GiB`); `luxury-render --lib` **`12/12`** (Vk `12.47s`, DX12 `15.28s`), `ssao_diff_gpu` (Vk `0.50s`, DX12 `1.26s`), `luxury-editor --bin luxury-editor` **`4/4`** (Vk `3.61s`, DX12 `6.86s`), `openworld_gpu` (Vk `0.68s`, DX12 `1.85s`), `character_gym_gpu` (Vk `2.46s`, DX12 `3.44s`), `quiet_bay_gpu` (Vk `1.06s`, DX12 `2.43s`), `mcp_write_stdio` **`1/1`** (`2.10s`) — **все PASS**.
+
 ## Опубликован GA-релиз `v0.1.0` (2026-12-23, `source_vcs = 12c70a15457d1c2d1b1820b2df12a92520cb2fd4`)
 
 - **Финальный релиз (unsigned Windows x64 GA, `isDraft=false`, `isPrerelease=false`):** https://github.com/GofMan5/LuxuryEngine/releases/tag/v0.1.0 (`GO`; ручной плейтест, живое аудио, ввод, Windows Narrator и чистая внешняя Windows x64 машина — `PASS`).

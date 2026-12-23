@@ -4,6 +4,13 @@ All notable changes are recorded from verified project history in [docs/project/
 
 ## [Unreleased]
 
+### Changed
+- **`tools/release-rc.ps1`:** replaced hardcoded `direct_external_crates = 20` / `total_external_crates_win = 205` with dynamic `cargo metadata --offline --locked --filter-platform x86_64-pc-windows-msvc --format-version 1` calculation (currently `20` direct / `206` total external Windows crates).
+- **UI/font stack Dependabot triage (`#2–#5`):** deferred to a dedicated `wgpu 30 + egui 0.38` migration wave (`egui-wgpu 0.38.1` requires `wgpu 30.0.2` vs pinned `=29.0.4`, and `skrifa 0.50.0` would duplicate `font-types`/`read-fonts`/`skrifa` alongside `epaint 0.35.0`). Added GitHub labels `dependencies` and `rust`.
+
+### Improved
+- **`half_res_ssao` edge-aware refinement (`crates/luxury-render/src/ssao_upsample.wgsl`, `tests/ssao_diff_gpu.rs`):** added exact `(2p+1, 2p+1)` center reuse (`0` error for 25% of pixels) plus affine inverse-depth Laplacian (`rel_lap > 0.015`) and AO-spread (`> 0.14`) fallback to `eval_full_res_ssao`. On `ssao_diff_gpu` (`1280×720`): Vulkan `mae 0.1873 → 0.0330`, `psnr_db 44.32 → 52.81 dB`, `edge_mae 5.0811 → 0.8324`; DX12 `mae 0.1876 → 0.0333`, `psnr_db 44.31 → 52.73 dB`, `edge_mae 5.1303 → 0.8218`. Tightened assertions (`mae < 0.08`, `psnr > 50.0`, `edge_mae < 1.5`). `half_res_ssao` remains opt-in (`false` by default) because the edge-dense 5 000-box `res_4k_4x` stress scene (`6.449 ms` vs `6.906 ms` full-res) does not pass the `>= 40%` SSAO speedup gate.
+
 ## [0.1.0] — 2026-12-23
 
 First general-availability unsigned open-source release for Windows x64 (`Vulkan > DX12`). Incorporates everything from `v0.1.0-rc4` plus Dependabot PR #6 (`rmcp 3.16.0` removing `chrono 0.4.45` / `RUSTSEC-2026-0543` and `hecs 0.11.4`, `sha2 0.11.3`, `tokio 1.54.2`, `uuid 1.29.3`), passing strict `cargo audit --deny warnings` with zero exceptions. Owner playtest (`PLAYTEST_CHECKLIST_1.0.md`), clean external Windows x64 machine, live audio, input, and Windows Narrator: **`PASS` (`GO`)**.

@@ -17,6 +17,12 @@
   - **PR #6 (`5beed7a`, MERGED):** `hecs 0.11.2→0.11.4`, `rmcp 3.11.0→3.16.0` (удалил `chrono 0.4.45` / `iana-time-zone`, заменил на `jiff 1.1.1`), `sha2 0.11.1→0.11.3`, `tokio 1.54.1→1.54.2`, `uuid 1.23.1→1.29.3`. Снято последнее исключение `--ignore RUSTSEC-2026-0543` в [audit.yml](../../.github/workflows/audit.yml) (`cargo audit --deny warnings` без исключений); [THIRD_PARTY_NOTICES.md](../architecture/THIRD_PARTY_NOTICES.md) обновлён (`206` внешних крейтов, `0` без лицензии, `0` non-`crates.io`).
   - **PR #2 (`epaint_default_fonts 0.35→0.38.1`), #3 (`skrifa 0.42.1→0.50.0`), #4 (`egui-wgpu 0.35→0.38.1`), #5 (`egui-winit 0.35→0.38.1`):** отложены до `1.1` (`0.x` breaking / единый пакет `egui`; #4/#5 к тому же failing CI).
 - **Тег `v0.1.0` не создавался** — ожидает ручного плейтеста по [PLAYTEST_CHECKLIST_1.0.md](PLAYTEST_CHECKLIST_1.0.md) и внешних гейтов.
+- **Технический pre-GA прогон `main` после PR #6 (`c490348`, 2026-12-23):**
+  - `luxury-editor --test mcp_write_stdio -- --ignored --test-threads=1` (`rmcp 3.16.0`): **`1/1` PASS** (`3.00s`).
+  - `luxury-render --lib -- --ignored --test-threads=1`: **Vulkan `12/12` (`12.77s`) & DX12 `12/12` (`21.32s`) PASS**.
+  - `ssao_diff_gpu`: **Vulkan (`1.13s`) & DX12 (`4.21s`) PASS**; `openworld_gpu`: **Vulkan (`1.02s`) & DX12 (`1.78s`) PASS**; `character_gym_gpu`: **Vulkan (`2.98s`) & DX12 (`3.99s`) PASS**; `quiet_bay_gpu`: **Vulkan (`1.63s`) & DX12 (`2.78s`) PASS**.
+  - `CAPTURES_EXISTS=False`, `LINGERING_ENGINE_PIDS=0`, `target/` = **`7.656 GiB`** (`8 220 566 555` B).
+  - Подготовлен черновик [RELEASE_NOTES_0.1.0.md](RELEASE_NOTES_0.1.0.md); проверена совместимость `release.yml` и `release-rc.ps1` с финальным label `0.1.0` (regex и все пути без `-rc` работают корректно, создаётся `--draft --prerelease` до ручной публикации). В Dependabot PR `#2/#3/#4/#5` оставлены комментарии о переносе на `1.1` (PR оставлены открытыми).
 
 ## Подготовка `v0.1.0-rc4` (2026-12-22, база `a95f2d2`)
 

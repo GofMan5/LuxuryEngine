@@ -254,7 +254,7 @@ impl UiModel {
                     let report = gateway.migrate_schema(luxury_scene::SCENE_SCHEMA_VERSION)?;
                     let msg = if report.changed {
                         format!(
-                            "Schema upgraded v{} → v{} (Save to write .bak + scene)",
+                            "Schema upgraded v{} -> v{} (Save to write .bak + scene)",
                             report.from_version, report.to_version
                         )
                     } else {

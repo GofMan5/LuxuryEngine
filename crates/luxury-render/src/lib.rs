@@ -827,7 +827,7 @@ impl Renderer {
         }
         before_present();
         let t_present = metrics_on.then(std::time::Instant::now);
-        frame.present();
+        self.queue.present(frame);
         if let Some(t0) = t_present {
             self.cache.frame_metrics.present_ms = t0.elapsed().as_secs_f64() * 1000.0;
         }

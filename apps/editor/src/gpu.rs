@@ -42,9 +42,11 @@ impl EguiOverlayRenderer {
         if size.0 == 0 || size.1 == 0 {
             return;
         }
-        let textures = std::mem::take(&mut self.pending_textures);
-        for (id, delta) in &textures.set {
-            self.renderer.update_texture(device, queue, *id, delta);
+        let mut textures = std::mem::take(&mut self.pending_textures);
+        for (id, deltas) in &textures.set {
+            for delta in deltas {
+                self.renderer.update_texture(device, queue, *id, delta);
+            }
         }
         let screen_descriptor = ScreenDescriptor {
             size_in_pixels: [size.0, size.1],
@@ -82,6 +84,7 @@ impl EguiOverlayRenderer {
         for id in &textures.free {
             self.renderer.free_texture(id);
         }
+        textures.clear();
     }
 
     #[cfg_attr(test, allow(dead_code))]
@@ -100,6 +103,12 @@ impl EguiOverlayRenderer {
             overlay.color_view,
             overlay.size,
         );
+    }
+}
+
+impl Drop for EguiOverlayRenderer {
+    fn drop(&mut self) {
+        self.pending_textures.clear();
     }
 }
 
@@ -216,7 +225,10 @@ mod tests {
         rx.recv_timeout(std::time::Duration::from_secs(1))
             .expect("readback signal")
             .expect("readback map");
-        let mapped = buffer.slice(..).get_mapped_range();
+        let mapped = buffer
+            .slice(..)
+            .get_mapped_range()
+            .expect("readback mapped range");
         let row = (width * 4) as usize;
         let mut out = Vec::with_capacity(row * height as usize);
         for y in 0..height as usize {

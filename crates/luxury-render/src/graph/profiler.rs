@@ -129,11 +129,14 @@ impl GpuTimestampProfiler {
                 continue;
             }
             slot.ready.store(STATE_IDLE, Ordering::Release);
-            if state == STATE_OK && !slot.pass_names.is_empty() && slot.recorded_bytes > 0 {
-                let raw = slot
+            if state == STATE_OK
+                && !slot.pass_names.is_empty()
+                && slot.recorded_bytes > 0
+                && let Ok(raw) = slot
                     .readback_buffer
                     .slice(0..slot.recorded_bytes)
-                    .get_mapped_range();
+                    .get_mapped_range()
+            {
                 let (u64_chunks, _) = raw.as_chunks::<8>();
                 self.last_profile.passes.clear();
                 let mut total_ms = 0.0;

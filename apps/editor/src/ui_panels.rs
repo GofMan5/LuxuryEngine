@@ -71,7 +71,7 @@ pub fn draw_schema_status_row(
             && ui
                 .add_enabled(
                     !play_active,
-                    egui::Button::new(format!("Upgrade → v{latest}")),
+                    egui::Button::new(format!("Upgrade -> v{latest}")),
                 )
                 .clicked()
         {

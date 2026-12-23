@@ -390,16 +390,19 @@ impl GpuCullingState {
                 let count = (slot.group_count as usize).min(MAX_READBACK_GROUPS);
                 if count > 0 {
                     let slice = slot.buffer.slice(0..(count * INDIRECT_ARGS_BYTES) as u64);
-                    let view = slice.get_mapped_range();
-                    let mut total = 0u32;
-                    let (chunks, _) = view.as_chunks::<INDIRECT_ARGS_BYTES>();
-                    for chunk in chunks {
-                        let inst_count =
-                            u32::from_ne_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
-                        total = total.saturating_add(inst_count);
+                    if let Ok(view) = slice.get_mapped_range() {
+                        let mut total = 0u32;
+                        let (chunks, _) = view.as_chunks::<INDIRECT_ARGS_BYTES>();
+                        for chunk in chunks {
+                            let inst_count =
+                                u32::from_ne_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
+                            total = total.saturating_add(inst_count);
+                        }
+                        drop(view);
+                        total
+                    } else {
+                        0
                     }
-                    drop(view);
-                    total
                 } else {
                     0
                 }

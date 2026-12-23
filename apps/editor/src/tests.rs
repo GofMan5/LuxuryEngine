@@ -15,6 +15,17 @@ fn fresh_context() -> Context {
     ctx
 }
 
+fn ui_frame(
+    ui: &mut UiModel,
+    ctx: &Context,
+    input: egui::RawInput,
+    gateway: &CommandGateway,
+) -> (Vec<(u64, UiAction)>, egui::FullOutput) {
+    let (actions, mut output) = ui.frame(ctx, input, gateway);
+    output.textures_delta.clear();
+    (actions, output)
+}
+
 const ROOT: Uuid = Uuid::from_u128(1);
 const CHILD: Uuid = Uuid::from_u128(2);
 
@@ -64,25 +75,30 @@ fn hierarchy_click_selects_and_rename_commits_through_the_gateway() {
     let (mut gateway, session, scene_id) = gateway();
     let ctx = fresh_context();
     let mut ui = UiModel::new();
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     let child = text_center(&shapes.shapes, "Child").expect("Child row drawn");
-    let (actions, _) = ui.frame(&ctx, click(child), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(child), &gateway);
     assert!(
         actions.is_empty(),
         "selection is not a command: {actions:?}"
     );
     assert_eq!(ui.selected, Some(CHILD));
     assert_eq!(ui.name_buffer, "Child");
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     let field =
         text_center_right_of(&shapes.shapes, "Child", SCREEN.0 / 2.0).expect("name field drawn");
-    let (actions, _) = ui.frame(&ctx, click(field), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(field), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, select_all_type_and_commit("Renamed"), &gateway);
+    let (actions, _) = ui_frame(
+        &mut ui,
+        &ctx,
+        select_all_type_and_commit("Renamed"),
+        &gateway,
+    );
     assert_eq!(
         actions,
         vec![(
@@ -96,10 +112,10 @@ fn hierarchy_click_selects_and_rename_commits_through_the_gateway() {
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities[1].name, "Renamed");
     assert_eq!(gateway.revision(), 1);
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     let undo = text_center(&shapes.shapes, "Undo").expect("undo button drawn");
-    let (actions, _) = ui.frame(&ctx, click(undo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(undo), &gateway);
     assert_eq!(
         actions,
         vec![(
@@ -136,11 +152,11 @@ fn two_undo_clicks_restore_names_after_revision_advances() {
         .unwrap();
     }
     ui.load_entity(&gateway, CHILD);
-    let _ = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     for (revision, expected) in [(3, "First"), (4, "Child")] {
-        let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+        let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
         let undo = text_center(&shapes.shapes, "Undo").unwrap();
-        let (actions, _) = ui.frame(&ctx, click(undo), &gateway);
+        let (actions, _) = ui_frame(&mut ui, &ctx, click(undo), &gateway);
         assert_eq!(actions.len(), 1);
         ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
         assert_eq!(gateway.revision(), revision);
@@ -158,16 +174,16 @@ fn translation_edit_commits_a_set_transform_and_rejects_non_numeric() {
     let mut ui = UiModel::new();
     ui.selected = Some(CHILD);
     ui.load_entity(&gateway, CHILD);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let before = gateway.scene().entities[1].transform.translation;
     let x_text = before[0].to_string();
     let field =
         text_center_right_of(&shapes.shapes, &x_text, SCREEN.0 / 2.0).expect("x field drawn");
-    let (actions, _) = ui.frame(&ctx, click(field), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(field), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, select_all_type_and_commit("50"), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, select_all_type_and_commit("50"), &gateway);
     assert_eq!(
         actions,
         vec![(
@@ -182,14 +198,14 @@ fn translation_edit_commits_a_set_transform_and_rejects_non_numeric() {
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities[1].transform.translation[0], 50.0);
     assert_eq!(gateway.revision(), 1);
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     let field = text_center_right_of(&shapes.shapes, "50", SCREEN.0 / 2.0).expect("x field drawn");
-    let (actions, _) = ui.frame(&ctx, click(field), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(field), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, type_and_commit("abc"), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, type_and_commit("abc"), &gateway);
     assert!(
         actions.is_empty(),
         "non-numeric never becomes a command: {actions:?}"
@@ -226,25 +242,30 @@ fn ui_save_reopen_round_trips_through_the_owner_lock() {
     assert!(luxury_scene::ProjectOwner::try_acquire(&root).is_err());
     ui.selected = Some(entity);
     ui.load_entity(&gateway, entity);
-    let (actions, _) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let field = text_center_right_of(&shapes.shapes, &ui.name_buffer.clone(), SCREEN.0 / 2.0)
         .expect("name field drawn");
-    let (actions, _) = ui.frame(&ctx, click(field), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(field), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
-    let (actions, _) = ui.frame(&ctx, select_all_type_and_commit("Saved name"), &gateway);
+    let (actions, _) = ui_frame(
+        &mut ui,
+        &ctx,
+        select_all_type_and_commit("Saved name"),
+        &gateway,
+    );
     assert_eq!(actions.len(), 1);
     assert!(matches!(actions[0].1, UiAction::Rename { .. }));
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert!(gateway.dirty());
 
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     let save = text_center(&shapes.shapes, "Save").expect("save button drawn");
-    let (actions, _) = ui.frame(&ctx, click(save), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(save), &gateway);
     assert_eq!(actions, vec![(2, UiAction::Save)]);
     let path = root.join("main.scene.json");
     let baseline = std::fs::read(&path).unwrap();
@@ -261,7 +282,7 @@ fn ui_save_reopen_round_trips_through_the_owner_lock() {
         ui.apply(&mut gateway, session, scene_id, &actions),
         Err(GatewayError::FileConflict)
     );
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     assert!(text_center(&shapes.shapes, UNSAVED_CHANGES_MESSAGE).is_some());
     assert!(text_center(&shapes.shapes, SAVE_CONFLICT_MESSAGE).is_some());
@@ -281,18 +302,18 @@ fn ui_save_reopen_round_trips_through_the_owner_lock() {
 
     std::fs::write(&path, baseline).unwrap();
     let save = text_center(&shapes.shapes, "Save").expect("save still available");
-    let (actions, _) = ui.frame(&ctx, click(save), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(save), &gateway);
     assert_eq!(actions, vec![(3, UiAction::Save)]);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert!(!gateway.dirty(), "save clears dirty");
     assert_eq!(gateway.persisted_revision(), gateway.revision());
 
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     assert!(text_center(&shapes.shapes, UNSAVED_CHANGES_MESSAGE).is_none());
     assert!(text_center(&shapes.shapes, SAVE_CONFLICT_MESSAGE).is_none());
     let save = text_center(&shapes.shapes, "Save").expect("save button drawn");
-    let (actions, _) = ui.frame(&ctx, click(save), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(save), &gateway);
     assert!(actions.is_empty(), "nothing to save: {actions:?}");
 
     drop(gateway);
@@ -318,7 +339,7 @@ fn nothing_selected_and_play_active_produce_no_commands() {
     let (mut gateway, session, scene_id) = gateway();
     let ctx = fresh_context();
     let mut ui = UiModel::new();
-    let (actions, _) = ui.frame(&ctx, type_and_commit("x"), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, type_and_commit("x"), &gateway);
     assert!(actions.is_empty(), "no selection, no command");
     ui.apply(
         &mut gateway,
@@ -335,8 +356,8 @@ fn nothing_selected_and_play_active_produce_no_commands() {
     .unwrap();
     ui.load_entity(&gateway, ROOT);
     gateway.set_play_active(true);
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     assert!(text_center(&shapes.shapes, PLAY_ACTIVE_MESSAGE).is_some());
     for label in [
@@ -348,7 +369,7 @@ fn nothing_selected_and_play_active_produce_no_commands() {
         "Cook Cache",
     ] {
         let pos = text_center(&shapes.shapes, label).expect(label);
-        let (actions, _) = ui.frame(&ctx, click(pos), &gateway);
+        let (actions, _) = ui_frame(&mut ui, &ctx, click(pos), &gateway);
         assert!(
             actions.is_empty(),
             "{label} must remain disabled during play: {actions:?}"
@@ -391,17 +412,17 @@ fn redo_restores_undone_edit_and_syncs_inspector() {
     )
     .unwrap();
     ui.load_entity(&gateway, CHILD);
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let undo = text_center(&shapes.shapes, "Undo").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(undo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(undo), &gateway);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities[1].name, "Child");
     assert_eq!(ui.name_buffer, "Child");
 
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let redo = text_center(&shapes.shapes, "Redo").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(redo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(redo), &gateway);
     assert_eq!(actions.len(), 1);
     assert!(matches!(actions[0].1, UiAction::Redo { revision: 2 }));
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
@@ -416,10 +437,10 @@ fn create_delete_undo_redo_updates_hierarchy_and_selection() {
     let (mut gateway, session, scene_id) = gateway();
     let ctx = fresh_context();
     let mut ui = UiModel::new();
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let new_btn = text_center(&shapes.shapes, "+ New Entity").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(new_btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(new_btn), &gateway);
     assert_eq!(actions.len(), 1);
     let created_id = match &actions[0].1 {
         UiAction::Create { entity_id, name } => {
@@ -433,11 +454,11 @@ fn create_delete_undo_redo_updates_hierarchy_and_selection() {
     assert_eq!(ui.selected, Some(created_id));
     assert_eq!(ui.name_buffer, "Entity 1");
 
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(text_center(&shapes.shapes, UNSAVED_CHANGES_MESSAGE).is_some());
     let del_btn = text_center(&shapes.shapes, "Delete").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(del_btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(del_btn), &gateway);
     assert_eq!(actions.len(), 1);
     assert!(matches!(
         actions[0].1,
@@ -448,17 +469,17 @@ fn create_delete_undo_redo_updates_hierarchy_and_selection() {
     assert_eq!(ui.selected, None);
     assert!(ui.name_buffer.is_empty());
 
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(text_center(&shapes.shapes, "nothing selected").is_some());
     let undo = text_center(&shapes.shapes, "Undo").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(undo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(undo), &gateway);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities.len(), 3);
     assert!(gateway.scene().entities.iter().any(|e| e.id == created_id));
 
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let redo = text_center(&shapes.shapes, "Redo").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(redo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(redo), &gateway);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities.len(), 2);
 }
@@ -468,10 +489,10 @@ fn play_stop_toggle_blocks_and_restores_authoring_edits() {
     let (mut gateway, session, scene_id) = gateway();
     let ctx = fresh_context();
     let mut ui = UiModel::new();
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let play_btn = text_center(&shapes.shapes, "Play").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(play_btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(play_btn), &gateway);
     assert!(matches!(
         actions.as_slice(),
         [(_, UiAction::SetPlay { active: true })]
@@ -479,10 +500,10 @@ fn play_stop_toggle_blocks_and_restores_authoring_edits() {
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert!(gateway.play_active());
 
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(text_center(&shapes.shapes, PLAY_ACTIVE_MESSAGE).is_some());
     let stop_btn = text_center(&shapes.shapes, "Stop").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(stop_btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(stop_btn), &gateway);
     assert!(matches!(
         actions.as_slice(),
         [(_, UiAction::SetPlay { active: false })]
@@ -509,16 +530,18 @@ fn keyboard_shortcuts_and_zoom_scale_drive_gateway_and_egui() {
         )],
     )
     .unwrap();
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let zoom_in = text_center(&shapes.shapes, "Zoom +").unwrap();
-    let _ = ui.frame(&ctx, click(zoom_in), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, click(zoom_in), &gateway);
     assert_eq!(ui.ui_scale, 1.25);
-    let _ = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert_eq!(ctx.zoom_factor(), 1.25);
 
     let mut undo_input = base_input();
-    undo_input.modifiers = egui::Modifiers::COMMAND;
+    undo_input
+        .events
+        .push(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
     undo_input.events.push(egui::Event::Key {
         key: egui::Key::Z,
         physical_key: None,
@@ -526,13 +549,15 @@ fn keyboard_shortcuts_and_zoom_scale_drive_gateway_and_egui() {
         repeat: false,
         modifiers: egui::Modifiers::COMMAND,
     });
-    let (actions, _) = ui.frame(&ctx, undo_input, &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, undo_input, &gateway);
     assert!(matches!(actions.as_slice(), [(_, UiAction::Undo { .. })]));
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities[1].name, "Child");
 
     let mut redo_input = base_input();
-    redo_input.modifiers = egui::Modifiers::COMMAND;
+    redo_input
+        .events
+        .push(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
     redo_input.events.push(egui::Event::Key {
         key: egui::Key::Y,
         physical_key: None,
@@ -540,7 +565,7 @@ fn keyboard_shortcuts_and_zoom_scale_drive_gateway_and_egui() {
         repeat: false,
         modifiers: egui::Modifiers::COMMAND,
     });
-    let (actions, _) = ui.frame(&ctx, redo_input, &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, redo_input, &gateway);
     assert!(matches!(actions.as_slice(), [(_, UiAction::Redo { .. })]));
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().entities[1].name, "ShortcutRenamed");
@@ -564,22 +589,22 @@ fn scene3d_body_and_light_inspector_edits_commit_and_undo_through_gateway() {
     let first_body = gateway.scene().scene3d.as_ref().unwrap().bodies[0].clone();
     let ctx = fresh_context();
     let mut ui = UiModel::new();
-    let _ = ui.frame(&ctx, base_input(), &gateway);
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let new_btn = text_center(&shapes.shapes, "+ New Entity").unwrap();
-    let (no_create, _) = ui.frame(&ctx, click(new_btn), &gateway);
+    let (no_create, _) = ui_frame(&mut ui, &ctx, click(new_btn), &gateway);
     assert!(
         no_create.is_empty(),
         "3D scene must disable + New Entity so it cannot mix 2D/3D"
     );
     let body_label = text_center(&shapes.shapes, first_body.name.as_str()).unwrap();
-    let _ = ui.frame(&ctx, click(body_label), &gateway);
+    let _ = ui_frame(&mut ui, &ctx, click(body_label), &gateway);
     assert_eq!(ui.selected_body3d, Some(first_body.id));
     assert_eq!(ui.name_buffer, first_body.name);
 
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let light_pos = text_center(&shapes.shapes, "3D Light").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(light_pos), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(light_pos), &gateway);
     assert!(matches!(
         actions.as_slice(),
         [(_, UiAction::SetLight3D { .. })]
@@ -591,9 +616,9 @@ fn scene3d_body_and_light_inspector_edits_commit_and_undo_through_gateway() {
         !had_light
     );
 
-    let (_, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     let undo = text_center(&shapes.shapes, "Undo").unwrap();
-    let (actions, _) = ui.frame(&ctx, click(undo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(undo), &gateway);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(
         gateway.scene().scene3d.as_ref().unwrap().light.is_some(),
@@ -621,9 +646,9 @@ fn scene3d_body_and_light_inspector_edits_commit_and_undo_through_gateway() {
         }
         input
     };
-    let (_, shapes) = ui.frame(&ctx, tall_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, tall_input(), &gateway);
     let steel_btn = text_center(&shapes.shapes, "Steel").expect("Steel preset rendered");
-    let (actions, _) = ui.frame(&ctx, tall_click(steel_btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, tall_click(steel_btn), &gateway);
     assert!(matches!(
         actions.as_slice(),
         [(
@@ -640,18 +665,18 @@ fn scene3d_body_and_light_inspector_edits_commit_and_undo_through_gateway() {
         Some(luxury_scene::PhysicsMaterialPreset::Steel)
     );
 
-    let (_, shapes) = ui.frame(&ctx, tall_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, tall_input(), &gateway);
     let vacuum_btn = text_center(&shapes.shapes, "Vacuum").expect("Vacuum button rendered");
-    let (actions, _) = ui.frame(&ctx, tall_click(vacuum_btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, tall_click(vacuum_btn), &gateway);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(
         gateway.scene().scene3d.as_ref().unwrap().air_density,
         Some(0.0)
     );
 
-    let (_, shapes) = ui.frame(&ctx, tall_input(), &gateway);
+    let (_, shapes) = ui_frame(&mut ui, &ctx, tall_input(), &gateway);
     let undo = text_center(&shapes.shapes, "Undo").unwrap();
-    let (actions, _) = ui.frame(&ctx, tall_click(undo), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, tall_click(undo), &gateway);
     ui.apply(&mut gateway, session, scene_id, &actions).unwrap();
     assert_eq!(gateway.scene().scene3d.as_ref().unwrap().air_density, None);
 }
@@ -854,15 +879,15 @@ fn ui_schema_upgrade_button_migrates_old_scene_via_gateway() {
     let ctx = fresh_context();
     let mut ui = UiModel::new();
 
-    let (actions, shapes) = ui.frame(&ctx, base_input(), &gateway);
+    let (actions, shapes) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(actions.is_empty());
     assert!(text_center(&shapes.shapes, "Schema v5").is_some());
     let btn = text_center(
         &shapes.shapes,
-        &format!("Upgrade → v{}", luxury_scene::SCENE_SCHEMA_VERSION),
+        &format!("Upgrade -> v{}", luxury_scene::SCENE_SCHEMA_VERSION),
     )
     .expect("upgrade button drawn for old schema");
-    let (actions, _) = ui.frame(&ctx, click(btn), &gateway);
+    let (actions, _) = ui_frame(&mut ui, &ctx, click(btn), &gateway);
     assert_eq!(actions.len(), 1);
     assert_eq!(actions[0].1, UiAction::MigrateSchema);
 
@@ -882,11 +907,11 @@ fn ui_schema_upgrade_button_migrates_old_scene_via_gateway() {
     assert!(gateway.dirty());
     assert_eq!(gateway.revision(), 1);
 
-    let (_, shapes_after) = ui.frame(&ctx, base_input(), &gateway);
+    let (_, shapes_after) = ui_frame(&mut ui, &ctx, base_input(), &gateway);
     assert!(
         text_center(
             &shapes_after.shapes,
-            &format!("Upgrade → v{}", luxury_scene::SCENE_SCHEMA_VERSION)
+            &format!("Upgrade -> v{}", luxury_scene::SCENE_SCHEMA_VERSION)
         )
         .is_none()
     );

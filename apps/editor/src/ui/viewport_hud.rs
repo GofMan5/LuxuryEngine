@@ -94,7 +94,7 @@ pub fn draw_viewport_hud(
         return;
     }
 
-    egui::Area::new(egui::Id::new("vp_hud_top_left"))
+    egui::Area::new(egui::Id::unique("vp_hud_top_left"))
         .order(egui::Order::Foreground)
         .fade_in(false)
         .fixed_pos(viewport_rect.left_top() + egui::vec2(10.0, 10.0))
@@ -123,7 +123,7 @@ pub fn draw_viewport_hud(
         });
 
     if show_stats_hud {
-        egui::Area::new(egui::Id::new("vp_hud_top_right"))
+        egui::Area::new(egui::Id::unique("vp_hud_top_right"))
             .order(egui::Order::Foreground)
             .fade_in(false)
             .pivot(egui::Align2::RIGHT_TOP)
@@ -150,7 +150,7 @@ pub fn draw_viewport_hud(
     let triad_origin = viewport_rect.right_bottom() + egui::vec2(-32.0, -32.0);
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("vp_axis_triad"),
+        egui::Id::unique("vp_axis_triad"),
     ));
     painter.circle_filled(triad_origin, 22.0, colors::HUD_PILL);
     for (dir, color, label) in [

@@ -189,8 +189,10 @@ fn check_project(root: &std::path::Path) -> Result<(), Box<dyn std::error::Error
     };
     let ctx = Context::default();
     ctx.set_fonts(egui::FontDefinitions::default());
-    let _ = ui.frame(&ctx, RawInput::default(), &gateway);
-    let (_, output) = ui.frame(&ctx, RawInput::default(), &gateway);
+    let (_, mut warmup) = ui.frame(&ctx, RawInput::default(), &gateway);
+    warmup.textures_delta.clear();
+    let (_, mut output) = ui.frame(&ctx, RawInput::default(), &gateway);
+    output.textures_delta.clear();
     let undo_center = output
         .shapes
         .iter()
@@ -213,7 +215,8 @@ fn check_project(root: &std::path::Path) -> Result<(), Box<dyn std::error::Error
             modifiers: egui::Modifiers::NONE,
         });
     }
-    let (actions, _) = ui.frame(&ctx, click_input, &gateway);
+    let (actions, mut click_out) = ui.frame(&ctx, click_input, &gateway);
+    click_out.textures_delta.clear();
     if !matches!(actions.as_slice(), [(_, UiAction::Undo { .. })]) {
         return Err("headless editor did not emit exactly one Undo".into());
     }

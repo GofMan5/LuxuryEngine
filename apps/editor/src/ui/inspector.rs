@@ -65,7 +65,7 @@ fn draw_vec3_row(
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui
-                .small_button("↺")
+                .small_button("Reset")
                 .on_hover_text(format!("Reset {label}"))
                 .clicked()
                 && base_value != default_reset

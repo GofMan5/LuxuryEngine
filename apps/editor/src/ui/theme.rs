@@ -82,7 +82,7 @@ pub fn apply_theme(ctx: &Context, ui_scale: f32) {
     visuals.window_fill = colors::PANEL_ALT;
     visuals.faint_bg_color = colors::PANEL_ALT;
     visuals.extreme_bg_color = colors::CANVAS;
-    visuals.code_bg_color = colors::CANVAS;
+    visuals.code.bg_color = colors::CANVAS;
     visuals.warn_fg_color = colors::WARN;
     visuals.error_fg_color = colors::ERROR;
     visuals.hyperlink_color = colors::ACCENT;

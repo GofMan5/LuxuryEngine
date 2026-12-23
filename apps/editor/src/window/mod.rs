@@ -217,7 +217,7 @@ pub fn run_editor(options: EditorOptions) -> Result<(), Box<dyn Error>> {
     if let Some(handle) = mcp_thread {
         let _ = handle.join();
     }
-    if let Some(error) = app.failure {
+    if let Some(error) = app.failure.take() {
         return Err(error.into());
     }
     Ok(())
@@ -251,6 +251,13 @@ struct EditorApp {
     smoke_resized: bool,
     smoke_zero_tested: bool,
     failure: Option<String>,
+}
+
+#[cfg(not(test))]
+impl Drop for EditorApp {
+    fn drop(&mut self) {
+        self.pending_textures.clear();
+    }
 }
 
 #[cfg(not(test))]
@@ -516,7 +523,7 @@ impl EditorApp {
             .as_ref()
             .filter(|_| self.play_3d.is_none())
             .and_then(|c| c.view(physical.width.max(1) as f32 / physical.height.max(1) as f32));
-        let (actions, full_output, frame_3d) = {
+        let (actions, mut full_output, frame_3d) = {
             let Ok(gw) = self.gateway.lock() else {
                 self.fail(event_loop, "gateway lock poisoned");
                 return;
@@ -589,12 +596,19 @@ impl EditorApp {
         let egui_gpu = &mut self.egui_gpu;
         let pending_textures = &mut self.pending_textures;
         let window_for_present = Arc::clone(window);
+        let mut frame_textures = Some(std::mem::take(&mut full_output.textures_delta));
+        let mut full_output = Some(full_output);
         let paint_overlay = |overlay: luxury_render::SurfaceOverlay<'_>| {
             let target_format = overlay.format;
             let painter = egui_gpu
                 .get_or_insert_with(|| EguiOverlayRenderer::new(overlay.device, target_format));
             painter.queue_textures(std::mem::take(pending_textures));
-            painter.paint_surface_overlay(ctx, full_output, overlay);
+            if let Some(delta) = frame_textures.take() {
+                painter.queue_textures(delta);
+            }
+            if let Some(output) = full_output.take() {
+                painter.paint_surface_overlay(ctx, output, overlay);
+            }
             Ok(())
         };
         let render_result = if let Some(frame) = &frame_3d {
@@ -627,10 +641,16 @@ impl EditorApp {
         let presented = match render_result {
             Ok(presented) => presented,
             Err(error) => {
+                if let Some(delta) = frame_textures.take() {
+                    self.pending_textures.append(delta);
+                }
                 self.fail(event_loop, format!("render failed: {error}"));
                 return;
             }
         };
+        if let Some(delta) = frame_textures.take() {
+            self.pending_textures.append(delta);
+        }
 
         self.handle_actions(&actions);
 

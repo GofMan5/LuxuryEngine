@@ -56,10 +56,8 @@ fn sample_gateway() -> (CommandGateway, Uuid, Uuid) {
 }
 
 fn input_with_key(key: egui::Key, modifiers: egui::Modifiers) -> egui::InputState {
-    let mut raw = egui::RawInput {
-        modifiers,
-        ..Default::default()
-    };
+    let mut raw = egui::RawInput::default();
+    raw.events.push(egui::Event::ModifiersChanged(modifiers));
     raw.events.push(egui::Event::Key {
         key,
         physical_key: None,

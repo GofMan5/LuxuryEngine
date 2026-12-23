@@ -646,7 +646,10 @@ fn read_back(
         .recv_timeout(std::time::Duration::from_secs(1))
         .map_err(|_| invalid("Offscreen readback did not complete"))?
         .map_err(|_| invalid("Offscreen readback buffer mapping failed"))?;
-    let source = buffer.slice(..).get_mapped_range();
+    let source = buffer
+        .slice(..)
+        .get_mapped_range()
+        .map_err(|_| invalid("Offscreen readback buffer range mapping failed"))?;
     let row = (size.width * 4) as usize;
     let mut pixels = Vec::with_capacity(row * size.height as usize);
     for y in 0..size.height as usize {

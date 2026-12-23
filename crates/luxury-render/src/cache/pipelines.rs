@@ -19,11 +19,11 @@ impl GpuRenderCache {
             (false, true) => &self.skinned_mesh_pipeline_layout,
             (true, true) => &self.skinned_mesh_shadowed_pipeline_layout,
         };
-        let rigid_buffers = [mesh_vertex_layout(), mesh_instance_layout()];
+        let rigid_buffers = [Some(mesh_vertex_layout()), Some(mesh_instance_layout())];
         let skinned_buffers = [
-            mesh_vertex_layout(),
-            mesh_instance_layout(),
-            skin_vertex_layout(),
+            Some(mesh_vertex_layout()),
+            Some(mesh_instance_layout()),
+            Some(skin_vertex_layout()),
         ];
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(if skinned {
@@ -93,9 +93,9 @@ impl GpuRenderCache {
             return;
         };
         let buffers = [
-            mesh_vertex_layout(),
-            mesh_instance_layout(),
-            bindless::bindless_mat_index_layout(),
+            Some(mesh_vertex_layout()),
+            Some(mesh_instance_layout()),
+            Some(bindless::bindless_mat_index_layout()),
         ];
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Luxury bindless lit mesh pipeline (cached)"),
@@ -153,11 +153,11 @@ impl GpuRenderCache {
                 module: &self.sprite_shader,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
-                buffers: &[wgpu::VertexBufferLayout {
+                buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: 36,
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Float32x4],
-                }],
+                })],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &self.sprite_shader,
@@ -258,7 +258,7 @@ impl GpuRenderCache {
                 module: &self.particle_shader,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
-                buffers: &[particle_instance_layout()],
+                buffers: &[Some(particle_instance_layout())],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &self.particle_shader,

@@ -43,6 +43,9 @@ pub fn type_and_commit(text: &str) -> RawInput {
 
 pub fn select_all_type_and_commit(text: &str) -> RawInput {
     let mut input = base_input();
+    input
+        .events
+        .push(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
     input.events.push(egui::Event::Key {
         key: egui::Key::A,
         physical_key: None,
@@ -50,6 +53,9 @@ pub fn select_all_type_and_commit(text: &str) -> RawInput {
         repeat: false,
         modifiers: egui::Modifiers::COMMAND,
     });
+    input
+        .events
+        .push(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
     input.events.push(egui::Event::Text(text.into()));
     input.events.push(egui::Event::Key {
         key: egui::Key::Enter,

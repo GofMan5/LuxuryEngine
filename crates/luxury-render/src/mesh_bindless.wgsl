@@ -2,6 +2,8 @@
 // Uses a single Group 1 texture binding array + Material SSBO so arbitrary material
 // variety collapses into O(pipelines * geometries) indirect draw calls.
 
+enable wgpu_binding_array;
+
 struct Lighting {
     view_projection: mat4x4<f32>,
     inv_view_projection: mat4x4<f32>,

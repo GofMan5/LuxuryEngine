@@ -136,7 +136,7 @@ pub fn build_palette_items(gateway: &CommandGateway, query: &str) -> Vec<Palette
     if gateway.scene().schema_version < luxury_scene::SCENE_SCHEMA_VERSION {
         candidates.push(PaletteItem {
             category: "Cmd",
-            label: format!("Upgrade Schema → v{}", luxury_scene::SCENE_SCHEMA_VERSION),
+            label: format!("Upgrade Schema -> v{}", luxury_scene::SCENE_SCHEMA_VERSION),
             target: PaletteTarget::MigrateSchema,
         });
     }

@@ -334,15 +334,16 @@ fn half_res_ssao_image_diff_preserves_crevices_and_edges() {
         "SSAO_DIFF backend={:?} res={}x{} mae={mae:.4} bias={bias:+.4} non_edge_mae={non_edge_mae:.4} psnr_db={psnr:.2} max_diff={max_diff}@{max_xy:?} edge_mae={edge_mae:.4} edge_pixels={edge_count}",
         backend, width, height
     );
-    // Fixing integer texel-center alignment in `ssao.wgsl` (eliminating IEEE-754
-    // boundary truncation on half-res centers) and tightening `sigma_z` in
-    // `ssao_upsample.wgsl` cut MAE 3.67 -> ~0.19, raised PSNR 31.9 -> ~44.3 dB,
-    // and lowered `edge_mae` 8.63 -> ~5.1 (`96.6%` exact-zero pixels).
-    // `half_res_ssao` remains opt-in (`false`) until `edge_mae <= 3.0`.
-    assert!(mae < 0.35, "half_res_ssao MAE {mae:.4} exceeded 0.35");
-    assert!(psnr > 43.0, "half_res_ssao PSNR {psnr:.2} dB below 43.0");
+    // Exact `(2p+1, 2p+1)` center reuse + inverse-depth Laplacian (`rel_lap > 0.015`)
+    // and AO spread (`> 0.14`) refinement cut MAE 0.1873 -> ~0.033, raised PSNR
+    // 44.32 -> ~52.8 dB, and lowered `edge_mae` 5.08 -> ~0.83 on both Vulkan & DX12.
+    // `half_res_ssao` remains opt-in (`false`) because on the edge-dense 5 000-box
+    // `res_4k_4x` stress scene the divergent edge refinement reduces SSAO savings
+    // below the 40% auto-enable gate (`6.449 ms` vs `6.906 ms` full-res).
+    assert!(mae < 0.08, "half_res_ssao MAE {mae:.4} exceeded 0.08");
+    assert!(psnr > 50.0, "half_res_ssao PSNR {psnr:.2} dB below 50.0");
     assert!(
-        edge_mae < 5.5,
-        "half_res_ssao edge_mae {edge_mae:.4} exceeded 5.5"
+        edge_mae < 1.5,
+        "half_res_ssao edge_mae {edge_mae:.4} exceeded 1.5"
     );
 }

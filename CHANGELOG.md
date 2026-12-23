@@ -1,8 +1,21 @@
 # Changelog
 
-All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc4.md](docs/project/RELEASE_NOTES_0.1.0-rc4.md). Release candidates are unsigned pre-1.0 builds.
+All notable changes are recorded from verified project history in [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md). Releases are currently unsigned Windows x64 builds.
 
 ## [Unreleased]
+
+## [0.1.0] — 2026-12-23
+
+First general-availability unsigned open-source release for Windows x64 (`Vulkan > DX12`). Incorporates everything from `v0.1.0-rc4` plus Dependabot PR #6 (`rmcp 3.16.0` removing `chrono 0.4.45` / `RUSTSEC-2026-0543` and `hecs 0.11.4`, `sha2 0.11.3`, `tokio 1.54.2`, `uuid 1.29.3`), passing strict `cargo audit --deny warnings` with zero exceptions. Owner playtest (`PLAYTEST_CHECKLIST_1.0.md`), clean external Windows x64 machine, live audio, input, and Windows Narrator: **`PASS` (`GO`)**.
+
+### Security & Dependencies
+- Merged Dependabot PR #6 (`5beed7a`): `hecs 0.11.2→0.11.4`, `rmcp 3.11.0→3.16.0` (`chrono 0.4.45` → `jiff 1.1.1`), `sha2 0.11.1→0.11.3`, `tokio 1.54.1→1.54.2`, `uuid 1.23.1→1.29.3`.
+- Removed `--ignore RUSTSEC-2026-0543` from `.github/workflows/audit.yml` (`cargo audit --deny warnings` with zero ignores).
+- Updated `docs/architecture/THIRD_PARTY_NOTICES.md` (`206` external Windows crates, `0` missing licenses, `0` non-`crates.io`).
+- Deferred `egui 0.35 → 0.38.1` (`#2`, `#4`, `#5`) and `skrifa 0.42.1 → 0.50.0` (`#3`) to `1.1`.
+
+### Verified
+- Post-PR-#6 `luxury-editor --test mcp_write_stdio` (`1/1`, `rmcp 3.16.0`), `luxury-render --lib` (`12/12` Vk & DX12), `ssao_diff_gpu`, `openworld_gpu`, `character_gym_gpu`, `quiet_bay_gpu` — all **PASS** on Vulkan and DX12.
 
 ## [0.1.0-rc4] — 2026-12-22
 

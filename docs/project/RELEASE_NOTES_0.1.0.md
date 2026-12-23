@@ -1,13 +1,12 @@
 # LuxuryEngine 0.1.0 — Release Notes (Windows x64)
 
-> [!IMPORTANT]
-> **Черновик финального релиза (`pre-GA`, готов к публикации после прохождения [PLAYTEST_CHECKLIST_1.0.md](PLAYTEST_CHECKLIST_1.0.md)).**
-> Дата публикации будет зафиксирована при снятии флагов `--draft --prerelease` на теге `v0.1.0`.
+Дата выпуска: `2026-12-23`
+Решение Go/No-Go владельца: **`GO`** (ручной плейтест `v0.1.0-rc4` по [PLAYTEST_CHECKLIST_1.0.md](PLAYTEST_CHECKLIST_1.0.md) выполнен: аудио + клавиатура/мышь + Windows Narrator — **`PASS`**, чистая внешняя Windows x64 машина — **`PASS`**).
 
 - **Платформа:** **`x86_64-pc-windows-msvc`** (`Vulkan` приоритетен, автоматический fallback на `DX12` по [ADR-022](../architecture/ADR.md); 2D-фундамент сохранён за рамками 1.0 по [ADR-023](../architecture/ADR.md)).
 - **Версия workspace:** `0.1.0` ([Cargo.toml](../../Cargo.toml)), Rust `1.99.0`, `edition = "2024"`, `[workspace.lints.rust] unsafe_code = "forbid"`.
 - **Лицензия:** `MIT OR Apache-2.0` ([LICENSE-MIT](../../LICENSE-MIT), [LICENSE-APACHE](../../LICENSE-APACHE)).
-- **Подпись издателя:** **отсутствует (`unsigned release`)** — если подпись OV/EV не добавлена перед публикацией, хэши в `SHA256SUMS.txt` и `build-manifest.json` проверяют целостность архивов, но не криптографическую подлинность.
+- **Подпись издателя:** **отсутствует (`unsigned release`)** — хэши в `SHA256SUMS.txt` и `build-manifest.json` проверяют целостность архивов, но не криптографическую подлинность.
 - **Сборка:** воспроизводимый прогон [`.github/workflows/release.yml`](../../.github/workflows/release.yml) (`build-manifest.json` записывает точный `git rev-parse HEAD`).
 
 ## 1. Ключевые возможности `v0.1.0`
@@ -49,4 +48,4 @@
   - семейство `egui 0.35 → 0.38.1` (Dependabot PR `#2`, `#4`, `#5`) — обновлять атомарно единым пакетом;
   - `skrifa 0.42.1 → 0.50.0` (Dependabot PR `#3`) — крупный `0.x` переход шрифтового движка.
 - **Платформы:** Linux/macOS/mobile/web отложены за пределы `1.0` ([ADR-022](../architecture/ADR.md)); 2D-игра отложена после `1.0` ([ADR-023](../architecture/ADR.md)).
-- **Обязательная ручная проверка перед снятием `--draft`:** [PLAYTEST_CHECKLIST_1.0.md](PLAYTEST_CHECKLIST_1.0.md) (15–30 мин интерактивная сессия, аудио, Windows Narrator, чистая внешняя Windows x64 машина).
+- **Приёмка владельца:** [PLAYTEST_CHECKLIST_1.0.md](PLAYTEST_CHECKLIST_1.0.md) выполнен (`GO`; аудио + клавиатура/мышь + Windows Narrator — `PASS`; чистая внешняя Windows x64 машина — `PASS`).

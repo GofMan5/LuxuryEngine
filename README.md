@@ -12,7 +12,7 @@
 [![CI](https://github.com/GofMan5/LuxuryEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/GofMan5/LuxuryEngine/actions/workflows/ci.yml)
 [![Security Audit](https://github.com/GofMan5/LuxuryEngine/actions/workflows/audit.yml/badge.svg)](https://github.com/GofMan5/LuxuryEngine/actions/workflows/audit.yml)
 ![License MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
-![Release 0.1.0-rc4](https://img.shields.io/badge/release-0.1.0--rc4-orange)
+![Release 0.1.0](https://img.shields.io/badge/release-0.1.0-2ea44f)
 
 **English** | [Русский](README.ru.md)
 
@@ -22,7 +22,7 @@ LuxuryEngine targets a clear 1.0 goal: **an external team can build, edit, packa
 
 **Explicit non-goals for 1.0:** Not an Unreal Engine feature clone, no C++ core, no custom RHI/allocator/async executor, no plugin ABI, and no Linux/mobile/web/console release gates. The existing 2D foundation is preserved as non-gating post-1.0 scope ([ADR-023](docs/architecture/ADR.md)).
 
-> **Status:** `0.1.0-rc4` (unsigned pre-1.0 release candidate, `publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Supersedes `0.1.0-rc3` (adds redesigned editor UI, 3D Game SDK, character stack, MSAA terrain depth pass, and 3 playable demos).
+> **Status:** `0.1.0` (unsigned Windows x64 GA release, `publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Strict `cargo audit --deny warnings` with zero exceptions. See [RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md).
 
 <p align="center">
   <img src="docs/media/editor-1280x720.png" alt="LuxuryEngine 3D Editor (1280x720, Vulkan)" width="960" />
@@ -169,7 +169,7 @@ All measurements are taken directly on a local **NVIDIA GeForce RTX 3060** (12 h
 | `overdraw_1024` | 1 024 lights + 4 096 particles | `3.615 ms` (`276.6 FPS`) | `4.668 ms` (`cpu 1.255`) | `d=4 ind=4 p=5 bg=7` |
 | `overload_cliffs` | 8 overload + recovery checks | **`8/8 PASS`** | **`8/8 PASS`** | — |
 
-Full raw measurements and methodology: [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0-rc4.md](docs/project/RELEASE_NOTES_0.1.0-rc4.md).
+Full raw measurements and methodology: [docs/project/STATUS.md](docs/project/STATUS.md) and [docs/project/RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md).
 
 ---
 
@@ -219,9 +219,9 @@ cargo run --release --offline --locked -p luxury-runtime --example cpu_scaling
 **Release candidate bundle (stored in `dist/`, not committed to Git):**
 
 ```powershell
-./tools/release-rc.ps1 -Label 0.1.0-rc4
+./tools/release-rc.ps1 -Label 0.1.0
 $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLowerInvariant()
-./tools/test-archive.ps1 -ArchivePath ./dist/LuxuryEngine-0.1.0-rc4-windows-x64/LuxuryEngine-0.1.0-rc4-windows-x64.zip -ExpectedLockSha256 $lockSha -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -Backend vulkan
+./tools/test-archive.ps1 -ArchivePath ./dist/LuxuryEngine-0.1.0-windows-x64/LuxuryEngine-0.1.0-windows-x64.zip -ExpectedLockSha256 $lockSha -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -Backend vulkan
 ./tools/test-package.ps1 -PackageDirectory <extracted-dir> -Backend vulkan -RequireCollect -NativeCollect -RequireWalk3D -NativeWalk3D -NoAudio
 ```
 
@@ -248,7 +248,7 @@ $lockSha = (Get-FileHash -LiteralPath 'Cargo.lock' -Algorithm SHA256).Hash.ToLow
 
 ## Status, Known Limits & Roadmap
 
-**Verified locally on `0.1.0-rc4`:**
+**Verified on `0.1.0`:**
 - `./tools/build.ps1 -Action verify` (12 crates, `fmt`, `clippy -D warnings`, tests, `luxury-headless`): **PASS**.
 - `run-3d-suite.ps1 -Backend both -NoVideo -IncludeExtraGpuSuites`, `luxury-render` (`12/12`), `ssao_diff_gpu`, `openworld_gpu`: **PASS** on Vulkan and DX12.
 - `cargo-audit` Security CI: `serde_json` CVEs (`RUSTSEC-2026-0650/0659/0649`) patched (`=1.0.157`), yanked `serde`/`pin-project-lite` bumped; narrow exception for unfixable transitive `chrono 0.4.45` (`RUSTSEC-2026-0543`).

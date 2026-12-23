@@ -17,7 +17,7 @@ pollster = "=0.4.0"
 serde = { version = "=1.0.230", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 kira = { version = "=0.12.6", default-features = false, features = ["cpal"] }
-skrifa = { version = "=0.49.0", default-features = false, features = ["std"] }
+skrifa = { version = "=0.50.0", default-features = false, features = ["std"] }
 epaint_default_fonts = "=0.38.1"
 
 [lints]

@@ -29,9 +29,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/quiet-bay-beacon-960x540.png" alt="Quiet Bay Beacon — остров Schema 11, вода и сюжет (Vulkan)" width="47%" />
+  <img src="docs/media/quiet-bay-beacon-960x540.png" alt="Quiet Bay Beacon — остров Schema 11, вода и сюжет (Vulkan)" width="32%" />
   &nbsp;
-  <img src="docs/media/character-gym-960x540.png" alt="Character Test Gym — Foot IK и риггинг персонажа (Vulkan)" width="47%" />
+  <img src="docs/media/character-gym-960x540.png" alt="Character Test Gym — Foot IK и риггинг персонажа (Vulkan)" width="32%" />
+  &nbsp;
+  <img src="docs/media/first-fps-slice-960x540.png" alt="First FPS Vertical Slice — враги на NavMesh, волны и укрытия Sculta (Vulkan)" width="32%" />
 </p>
 
 ## Играбельные демо
@@ -43,8 +45,8 @@ cargo run --release --offline --locked -p luxury-player -- --project games\quiet
 # 2. Character Test Gym (гуманоид Blender 5.3.1, локомоция, Foot IK, ragdoll: I / T / G / R)
 cargo run --release --offline --locked -p luxury-player -- --project games\character-gym --backend vulkan
 
-# 3. First FPS Vertical Slice (SDK: Prefab3D, raycast_masked, искры, декали, HudOverlay3D)
-cargo run --release --offline --locked -p luxury-player --example first_fps_slice
+# 3. First FPS Vertical Slice (враги с риггингом на NavMesh, 3 волны, Sculta-укрытия, .wav 3D-звук)
+cargo run --release --offline --locked -p luxury-player --example first_fps_slice -- --backend vulkan
 ```
 
 ---
@@ -56,10 +58,10 @@ flowchart TD
     Core["luxury-core (std-only)\nFixedClock · JobPool · TaskGraph · Arenas · Profiler · Crash"]
     Assets["luxury-assets\nglTF 2.0 · PNG · WAV · mesh_opt · LUXPAK01"]
     Scene["luxury-scene\nSchema 1..=11 · migrate.rs · CommandGateway · cap-std"]
-    Render["luxury-render (wgpu 29.0.4)\nVulkan > DX12 · RenderGraph · Clustered+ · Bindless · CSM · Hi-Z"]
+    Render["luxury-render (wgpu 30.0.2)\nVulkan > DX12 · RenderGraph · Clustered+ · Bindless · CSM · Hi-Z"]
     Net["luxury-net\nUDP · delta AOI · prediction · lag-comp · anti-cheat"]
-    Runtime["luxury-runtime (hecs 0.11.2)\nWorld3D · BodyTable · DynamicBvh · PGS · Nav/ORCA · Audio2"]
-    Mcp["luxury-mcp (rmcp 3.11.0)\n11 read-only MCP 2025-11-25 stdio tools"]
+    Runtime["luxury-runtime (hecs 0.11.4)\nWorld3D · BodyTable · DynamicBvh · PGS · Nav/ORCA · Audio2"]
+    Mcp["luxury-mcp (rmcp 3.16.0)\n11 read-only MCP 2025-11-25 stdio tools"]
     Player["apps/player\nStandalone 3D/2D player · CLI · --mcp-stdio"]
     Editor["apps/editor\negui 3D/2D editor · PlaySession3D · export"]
     Server["apps/server\nHeadless authoritative UDP server"]

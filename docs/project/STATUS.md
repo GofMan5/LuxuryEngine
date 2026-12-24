@@ -1,6 +1,19 @@
 # Статус LuxuryEngine
 
-Дата актуального обновления: 2026-12-23. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
+Дата актуального обновления: 2026-12-25. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
+
+## Пост-`wgpu 30.0.2` регрессия и официальная 3D-демка `first_fps_slice` (`1.1`, 2026-12-25)
+
+- **Очистка кэша (`cargo clean --profile dev`, с сохранением release-кэша):** `target/` `8.437 GiB` (`9 059 079 258` B) → `3.797 GiB` (`4 077 306 880` B) → `5.733 GiB` после `run-3d-suite` → **`8.113 GiB`** (`8 711 608 548` B) после полного `verify`.
+- **`run-3d-suite.ps1 -Backend both -NoVideo` на `wgpu 30.0.2`:** **PASS 100%** (CPU: `21`, `44`, `2`, `2`; `polygon3d`: `10/10` Vk `25.18s` и `10/10` DX12 `45.61s`; `suite3d_gpu`: `12/12` Vk `11.14s` и `12/12` DX12 `31.28s`; `captures/` удалён).
+- **Dry-run динамического подсчёта крейтов из [release-rc.ps1](../../tools/release-rc.ps1):** `direct_external_crates=20`, `total_external_crates_win=219` (совпадает с [THIRD_PARTY_NOTICES.md](../architecture/THIRD_PARTY_NOTICES.md)).
+- **`apps/player/examples/first_fps_slice` (официальная 3D-демка `1.1`, без новых Cargo-крейтов):**
+  - Модульное расщепление монолитного `arena.rs` (`931` строка): `arena.rs` (`906` total / `842` code), `enemies.rs` (`593`/`548`), `props.rs` (`386`/`366`), `main.rs` (`314`/`292`), `tests.rs` (`271`/`242`), `sfx.rs` (`137`/`119`), `waves.rs` (`124`/`104`); `PROD_FORBIDDEN_HITS=0`, `PII_HITS=0`.
+  - Враги с риггингом `humanoid.gltf` (переиспользован из `games/character-gym/assets/`, instanced `BoneMat3x4` SSBO) + 4-тайловый `ChunkedNavMesh` + `find_path` + `step_crowd_orca` + FSM (`Chase`/`Attack`/`HitReact`/`Dead`) + body/headshot hitboxes + despawn трупов.
+  - Спавнер `3` волн (`3 → 4 → 5` врагов, `2.0 s` breather, респавн аптечки, `Victory` / `GameOver` / `3× restart`).
+  - `6` процедурных mono 16-bit PCM `.wav` (`shot.wav` `8 422` B, `hit.wav` `4 012` B, `footstep.wav` `3 792` B, `death.wav` `15 920` B, `heal.wav` `11 510` B, `wave.wav` `21 212` B) через `kira` с `--no-audio` fallback.
+  - Водонепроницаемые укрытия Sculta (`barricade.gltf` `2 010` B + `.bin` `42 768` B; `pillar.gltf` `1 991` B + `.bin` `25 488` B; `WT=ok NM=0 B=0 g=0`), текстурированный пол, 4-каскадные CSM-тени, правый muzzle flash, отдача/шейк, 100% ASCII HUD и скриншот [first-fps-slice-960x540.png](../media/first-fps-slice-960x540.png) (`273 027` B / `266.6 KiB`), встроенный в `README.md` и `README.ru.md`.
+- **Проверки:** `cargo fmt --all -- --check`, `clippy --workspace --all-targets -D warnings`, `cargo test --workspace`, `luxury-headless` (`./tools/build.ps1 -Action verify`) **PASS**; `full_fps_loop_navmesh_waves_death_sfx_and_3x_restart` **PASS** (`0.67s`); `fps_slice_renders_arena_and_hud_offscreen` **PASS** (Vk `0.90s`, DX12 `3.03s`); native `--smoke --no-audio` `frames=12 wave=1 enemies=3 shots=1` **PASS** (Vk & DX12, `LINGERING_PIDS=0`); `check-docs.ps1` **PASS** (`26` MD, `984` links, `7` JSON).
 
 ## Миграция `1.1` — `wgpu 29.0.4 → 30.0.2` + `egui 0.35 → 0.38.1` + `skrifa 0.42.1 → 0.49.0` (`ADR-026`, 2026-12-23)
 

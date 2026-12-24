@@ -4,6 +4,14 @@ All notable changes are recorded from verified project history in [docs/project/
 
 ## [Unreleased]
 
+### Added
+- **Upgraded `first_fps_slice` into an official `LuxuryEngine 1.1` playable 3D demo (`apps/player/examples/first_fps_slice/`):**
+  - Split monolithic `arena.rs` (`931` lines) into compact domain modules (`main.rs`, `arena.rs`, `enemies.rs`, `waves.rs`, `sfx.rs`, `props.rs`, `tests.rs`) with zero new Cargo crates.
+  - Added rigged hostile `humanoid.gltf` enemies (reused from `games/character-gym/assets/`, rendered via instanced `BoneMat3x4` SSBO skinning) navigating around cover props via 4-tile `ChunkedNavMesh` + `find_path` + `step_crowd_orca` with `Chase`/`Attack`/`HitReact`/`Dead` FSM, body/headshot hitboxes, and timed corpse despawn.
+  - Added 3-wave spawner (`3 -> 4 -> 5` enemies, breather countdown, inter-wave medkit respawn, `Victory` / `GameOver` / spotless `3× restart`).
+  - Added 6 procedural mono 16-bit PCM `.wav` SFX (`shot`, `hit`, `footstep`, `death`, `heal`, `wave`) played spatially through `kira` (`--no-audio` safe fallback).
+  - Added watertight Sculta cover props (`barricade.gltf`, `pillar.gltf`, `WT=ok NM=0 B=0 g=0`), procedural concrete grid floor texture, 4-cascade CSM shadows, right-hand muzzle flash, recoil/camera shake, 100% ASCII `HudOverlay3D`, and `docs/media/first-fps-slice-960x540.png` (`266.6 KiB`) embedded in `README.md` / `README.ru.md`.
+
 ### Changed
 - **Atomic `wgpu 30.0.2` + `egui 0.38.1` + `skrifa 0.49.0` migration (`ADR-026`):**
   - Bumped `wgpu` (`=29.0.4 → =30.0.2`), `egui` / `egui-wgpu` / `egui-winit` / `epaint_default_fonts` (`=0.35.0 → =0.38.1`), and aligned `apps/player` `skrifa` (`=0.42.1 → =0.49.0` to match `epaint 0.38.1`, yielding **0 duplicates** for `wgpu`, `naga`, `egui`, `epaint`, `winit`, `font-types`, `read-fonts`, and `skrifa` in `Cargo.lock`).

@@ -1,4 +1,4 @@
-//! Playable windowed FPS vertical slice built on `luxury-runtime` + `luxury-render`.
+//! Official playable 3D FPS vertical slice built on `luxury-runtime` + `luxury-render`.
 //!
 //! Controls:
 //! - `WASD` move, `Shift` sprint, `Space` jump
@@ -6,15 +6,23 @@
 //! - `R` reload (or restart on Victory / Game Over)
 //! - `Esc` toggle pause / unlock cursor
 //!
-//! Optional verification flags:
+//! Optional flags:
 //! - `--smoke` runs 12 rendered frames and exits 0.
 //! - `--backend vulkan|dx12` selects GPU backend.
+//! - `--no-audio` disables `kira` spatial `.wav` playback.
 
 mod arena;
+mod enemies;
+mod props;
+mod sfx;
+#[cfg(test)]
+mod tests;
+mod waves;
 
 use arena::{FIXED_DT, FpsSlice};
 use luxury_render::{Backends, NDC_CAMERA, OverlayScene, Renderer, SurfaceFrame3D};
-use luxury_runtime::CursorGrabRequest;
+use luxury_runtime::{CursorGrabRequest, SoundEvent3D, Vec3};
+use sfx::FpsAudio;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -32,7 +40,9 @@ const STEP: Duration = Duration::from_millis(16);
 
 struct FpsApp {
     game: FpsSlice,
+    audio: Option<FpsAudio>,
     hud_scene: OverlayScene,
+    sound_buf: Vec<SoundEvent3D>,
     window: Option<Arc<Window>>,
     renderer: Option<Renderer>,
     backends: Backends,
@@ -95,6 +105,7 @@ impl ApplicationHandler for FpsApp {
             event_loop.exit();
             return;
         };
+        renderer.set_quality(FpsSlice::render_quality());
         if !self.smoke {
             self.last_cursor_mode = CursorGrabRequest::Free;
             self.sync_cursor_mode();
@@ -186,7 +197,15 @@ impl ApplicationHandler for FpsApp {
                     let _ = self.game.step(FIXED_DT);
                     self.accum -= FIXED_DT;
                 }
-                let _ = self.game.drain_sounds();
+                self.game.drain_sounds_into(&mut self.sound_buf);
+                if let Some(audio) = self.audio.as_mut() {
+                    audio.play_events(
+                        &self.sound_buf,
+                        self.game.camera.eye,
+                        self.game.camera.forward(),
+                        Vec3::Y,
+                    );
+                }
                 if !self.smoke {
                     self.sync_cursor_mode();
                 }
@@ -198,25 +217,24 @@ impl ApplicationHandler for FpsApp {
                 if size.width == 0 || size.height == 0 {
                     return;
                 }
-                let (scene, particles, shadow, local_lights, atmo) =
-                    self.game.build_render_frame(size.width, size.height);
+                let frame = self.game.build_render_frame(size.width, size.height);
                 let hud_quads = self.game.build_hud_quads(size.width, size.height);
-                renderer.set_atmosphere(atmo);
+                renderer.set_atmosphere(frame.atmosphere);
                 let _ = renderer.set_overlay_quads(&hud_quads);
                 let presented = renderer
                     .render_3d(
                         [0.14, 0.19, 0.28, 1.0],
                         SurfaceFrame3D {
-                            scene: &scene,
+                            scene: &frame.scene,
                             camera: NDC_CAMERA,
                             meshes: &[],
-                            mesh_instances: &[],
-                            lighting: None,
+                            mesh_instances: &frame.mesh_instances,
+                            lighting: Some(frame.lighting),
                             overlay: Some(&self.hud_scene),
-                            shadow,
-                            shadow_cascade: None,
-                            local_lights: &local_lights,
-                            particles: &particles,
+                            shadow: frame.shadow,
+                            shadow_cascade: frame.shadow_cascade,
+                            local_lights: &frame.local_lights,
+                            particles: &frame.particles,
                             terrain: None,
                             foliage: None,
                             water: None,
@@ -231,9 +249,10 @@ impl ApplicationHandler for FpsApp {
                     }
                     if self.smoke_frames >= 12 {
                         println!(
-                            "event=first_fps_slice_smoke_pass frames={} targets={} shots={}",
+                            "event=first_fps_slice_smoke_pass frames={} wave={} enemies={} shots={}",
                             self.smoke_frames,
-                            self.game.targets.len(),
+                            self.game.waves.current_wave,
+                            self.game.enemies.living_count(),
                             self.game.shots_fired
                         );
                         event_loop.exit();
@@ -257,11 +276,13 @@ impl ApplicationHandler for FpsApp {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut smoke = false;
+    let mut no_audio = false;
     let mut backends = Backends::VULKAN | Backends::DX12;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--smoke" => smoke = true,
+            "--no-audio" => no_audio = true,
             "--backend" => match args.next().as_deref() {
                 Some("vulkan") => backends = Backends::VULKAN,
                 Some("dx12") => backends = Backends::DX12,
@@ -271,11 +292,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let game = FpsSlice::new()?;
+    let audio = FpsAudio::try_init(no_audio);
     let hud_scene = FpsSlice::initial_hud_scene();
     let event_loop = EventLoop::new()?;
     let mut app = FpsApp {
         game,
+        audio,
         hud_scene,
+        sound_buf: Vec::with_capacity(16),
         window: None,
         renderer: None,
         backends,

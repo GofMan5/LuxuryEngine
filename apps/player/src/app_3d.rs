@@ -93,6 +93,15 @@ impl App {
         };
         if let Some(mut hr) = play.hot_reload.take() {
             hr.poll_tick(play, renderer);
+            if let Some(updated_rules) = hr.take_pending_rules() {
+                let count = updated_rules.rules.len();
+                if let Some(rt) = play.rules.as_mut() {
+                    rt.swap_document(updated_rules);
+                } else {
+                    play.rules = Some(luxury_runtime::RulesRuntime::new(updated_rules));
+                }
+                eprintln!("event=rules_swapped count={count}");
+            }
             play.hot_reload = Some(hr);
         }
 
@@ -135,10 +144,11 @@ impl App {
             };
             let plan = if let Some(gym) = play.gym.as_mut() {
                 gym.advance(&mut play.session, &play.models, step_dt, input)?
-            } else if let Some(story) = play.story.as_mut() {
+            } else if play.story.is_some() || play.rules.is_some() {
                 struct CombinedHooks<'a> {
                     impacts: &'a mut PlayerHooks3D,
-                    story: &'a mut luxury_player::story::StoryRuntime,
+                    story: Option<&'a mut luxury_player::story::StoryRuntime>,
+                    rules: Option<&'a mut luxury_runtime::RulesRuntime>,
                 }
                 impl luxury_runtime::GameHooks3D for CombinedHooks<'_> {
                     fn on_trigger(
@@ -146,7 +156,12 @@ impl App {
                         world: &mut luxury_runtime::World3D,
                         event: luxury_runtime::TriggerEvent3D,
                     ) {
-                        self.story.on_trigger(world, event);
+                        if let Some(s) = self.story.as_deref_mut() {
+                            s.on_trigger(world, event);
+                        }
+                        if let Some(r) = self.rules.as_deref_mut() {
+                            r.on_trigger(world, event);
+                        }
                     }
                     fn on_impact(
                         &mut self,
@@ -161,20 +176,33 @@ impl App {
                         events: &[luxury_runtime::TriggerEvent3D],
                         dt_secs: f32,
                     ) {
-                        self.story.on_tick(world, events, dt_secs);
+                        if let Some(s) = self.story.as_deref_mut() {
+                            s.on_tick(world, events, dt_secs);
+                        }
+                        if let Some(r) = self.rules.as_deref_mut() {
+                            r.on_tick(world, events, dt_secs);
+                        }
                     }
                     fn on_restart(&mut self, world: &mut luxury_runtime::World3D) {
-                        self.story.on_restart(world);
+                        if let Some(s) = self.story.as_deref_mut() {
+                            s.on_restart(world);
+                        }
+                        if let Some(r) = self.rules.as_deref_mut() {
+                            r.on_restart(world);
+                        }
                     }
                 }
                 let mut combined = CombinedHooks {
                     impacts: &mut hooks,
-                    story,
+                    story: play.story.as_mut(),
+                    rules: play.rules.as_mut(),
                 };
                 let p = play
                     .session
                     .advance_with_hooks(step_dt, input, &mut combined)?;
-                story_cue = story.take_cue();
+                if let Some(s) = play.story.as_mut() {
+                    story_cue = s.take_cue();
+                }
                 p
             } else {
                 play.session

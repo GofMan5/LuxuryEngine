@@ -32,6 +32,7 @@ pub enum WatchKind {
     ModelGltf,
     TexturePng,
     ShaderWgsl,
+    Rules,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -354,6 +355,7 @@ impl ProjectHotReloader {
                     self.reload_texture(&rel, now_ms, &mut outcome);
                 }
                 WatchKind::ShaderWgsl => {}
+                WatchKind::Rules => {}
             }
         }
         outcome

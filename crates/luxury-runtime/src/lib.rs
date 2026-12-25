@@ -20,6 +20,7 @@ pub mod hud_overlay;
 pub mod nav;
 pub mod particles3d;
 pub mod play3d;
+pub mod rules3d;
 pub mod scene3d_meshes;
 pub mod streaming;
 pub mod terrain;
@@ -63,6 +64,7 @@ pub use nav::{
     find_path, step_crowd_orca,
 };
 pub use particles3d::{ParticleBurstConfig, ParticleSystem3D};
+pub use rules3d::RulesRuntime;
 pub use ui::{
     AlignItems, FlexDirection, FocusNavigator, InventoryGrid, InventorySlot, JustifyContent,
     LocalizationTable, NineSliceRects, RadialWheel, ScrollListState, UiNode, UiRect, UiStyle,

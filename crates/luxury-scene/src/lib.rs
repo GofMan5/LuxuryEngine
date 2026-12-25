@@ -12,6 +12,7 @@ mod owner;
 pub mod prefab;
 mod presentation;
 mod query;
+pub mod rules;
 pub use cook::{CookSummary, cook_project_cache};
 pub use document::{
     AssetBinding, AssetDefinition, Atmosphere3DDocument, AudioBus3D, AudioEmitter3DDocument,
@@ -53,6 +54,11 @@ pub use query::{
     Body3DView, DEFAULT_PAGE_ITEMS, EntityFilter, EntityPage, EntityView, MAX_PAGE_ITEMS,
     PageCursor, QueryError, Scene3DItems, Scene3DKind, Scene3DPage, Scene3DPageCursor,
     Scene3DPageOwned, Scene3DSummary, SceneSnapshot, Trigger3DView,
+};
+pub use rules::{
+    MAX_ACTIONS_PER_RULE, MAX_ACTIONS_PER_TICK, MAX_RULES, MAX_RULES_BYTES, RULES_FILE_NAME,
+    RULES_SCHEMA_VERSION, RuleAction, RuleDef, RuleOwnedTargets, RuleTrigger, RulesDocument,
+    load_optional_rules, parse_and_validate_rules_bytes, read_optional_rules_bytes, rules_sha256,
 };
 use std::{
     fs::{self, File, Metadata},

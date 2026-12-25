@@ -2,6 +2,26 @@
 
 Дата актуального обновления: 2026-12-25. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Hot-reload декларативных gameplay-правил `rules.json` v1 (`quiet-bay-beacon`, 2026-12-25)
+
+- **Область (узкий шаг к `ADR-019`/`ADR-025`; `ADR-025` НЕ закрыт — это декларативные правила, не скриптовый язык):**
+  - `crates/luxury-scene/src/rules.rs`: **полностью game-agnostic** (не знает формат `story.json`); `RulesDocument` (`schema_version = 1`, `deny_unknown_fields`, отказ на `0`/`> 1` без изменения файла), закрытые `RuleTrigger::{OnEnter, OnInteract}` и `RuleAction::{SetLight, SetBodyActive}`, лимиты (`128 KiB`, `64` правил, `8` действий/правило, `32` действий/тик), запрет дублирующихся `id`, `NaN`/`Inf`, неизвестных UUID и конфликтов с `reserved: &RuleOwnedTargets`.
+  - `crates/luxury-scene/src/hot_reload.rs` (`+2` строки): `WatchKind::Rules`.
+  - `crates/luxury-runtime/src/rules3d.rs`: `RulesRuntime` (`GameHooks3D`, zero alloc/lock в steady-state `on_trigger`/`on_tick`). Порядок `rules[0..N]`; **атомарность правила** (не поместилось в `MAX_ACTIONS_PER_TICK = 32` — не выполняется ни одно действие, `once`/`cooldown` не тратятся); при `swap_document` неизменённые правила (по `id` + `PartialEq`) сохраняют `once`/`cooldown`, изменённые сбрасываются; `on_restart` сбрасывает всё. **Удаление правила останавливает будущие срабатывания и НЕ откатывает уже сделанные изменения мира.**
+  - `apps/player/src/story/schema.rs`: read-only accessor `StoryDocument::owned_targets()` (собирает `finale_spot_light_id`, `activate_bodies`, `deactivate_bodies`, `light_updates[].light_id`; поведение `StoryRuntime` не менялось).
+  - `apps/player/src/{hot_reload,app,main,app_3d}.rs`: единая загрузка/валидация `rules.json` с `reserved` из `StoryDocument::owned_targets()` и при запуске, и в **`--validate-project`** (битый `rules.json` → ненулевой exit code с путём и причиной, без panic), `250 ms` debounced hot-reload на границе тика с сохранением Last-Known-Good при ошибке, совместная диспетчеризация `story` + `rules` в `CombinedHooks`.
+  - `games/quiet-bay-beacon/rules.json`: `2` правила (`cabin_lantern_boost` на `OnInteract`, `pier_lantern_enter` на `OnEnter`) на `RadioLogTrigger` и свободных источниках света `WarmLantern_l_cabin` / `WarmLantern_l_pier_l` (`gameplay3d.rs:381-395` генерирует `OnEnter` и для `kind=interactive`).
+  - **Техдолг:** `crates/luxury-runtime/src/play3d.rs` — **`1111` строк** (`> 1000` потолок по `AGENTS.md`), в этом срезе **не менялся**.
+- **Проверки (`2026-12-25`):**
+  - `cargo test --offline --locked -p luxury-scene --test rules`: **`2/2 PASS`** (`0.08s` — версии `0/2/99`, лимиты, дубликаты, `NaN`, конфликты с `reserved`, неизменность файла).
+  - `cargo test --offline --locked -p luxury-runtime --test rules3d`: **`2/2 PASS`** (`0.09s`, `1 ignored` release benchmark).
+  - `cargo test --offline --locked -p luxury-player --test rules_hot_reload`: **`5/5 PASS`** (сквозной `quiet-bay` E2E + LKG, отказ на запуске `--smoke --no-audio` с путём и причиной, оба правила `quiet-bay` срабатывают и меняют свой свет, **`--validate-project` отклоняет битый `rules.json`**, конфликт отклоняет все 4 категории `story`: `activate_bodies`, `deactivate_bodies`, `light_updates`, `finale_spot_light_id`).
+  - **Бюджет `< 0.5 ms/tick` (`--release --offline --locked`, `64` правила, `10 000` тиков; `rules3d.rs` далее не менялся):**
+    - `ACTIVE` (`32` реальных `SetLight`/тик): `p50=0.000300 ms`, `p95=0.000300 ms`, **`p99=0.000400 ms`**, `max=0.001200 ms` (**PASS**).
+    - `IDLE` (`0` действий/тик): `p50=0.000100 ms`, `p95=0.000100 ms`, `p99=0.000100 ms`, `max=0.000300 ms`.
+  - **Ручной интерактивный прогон `luxury-player --hot-reload`:** **`NOT RUN`**.
+  - **Проверка `unwrap`/`expect`/`panic`/`todo!`/`unimplemented!` в production (`rules.rs`, `rules3d.rs`, `apps/player/src/hot_reload.rs`):** `0` совпадений; упоминаний `story.json`/`StoryOwnership` в `crates/luxury-scene/src/rules.rs`: `0`.
+
 ## Чистый `sync-gpu` baseline `stress_bench` на `HEAD 18fb988` (2026-12-25)
 
 - **Конфигурация:** commit **`18fb988f1ae4750b82302182cbc3b05d738f8c69`**, `2026-12-25`, **`NVIDIA GeForce RTX 3060`**, драйвер **`621.47`**, бинарник `target/release/examples/stress_bench.exe` (`--offline --locked`, `7 557 120` B), режим **`--sync-gpu --no-heavy-cap --frames 600 --warmup 60`** (`3` прогона на тир и бэкенд, чередование `dx12`/`vulkan`, `nvidia-smi` до/после каждого прогона, повтор `[BUSY GPU]` до 2 раз). **`total_frame_ms` — сумма амортизированных GPU-проходов (`sum(ms_per_frame)`), не wall-clock время кадра.**
@@ -42,7 +62,7 @@
   - Для **CPU/pipelined throughput (`elapsed_s`, `cpu_eng`, `sub`, `enc`):** дефолтный `unthrottled` (при `status=LIMITED` числовой `ms_per_frame` не выводится).
   - Всегда записывать `nvidia-smi` перед запуском; при `util >= 10%` — метка `[BUSY GPU]`.
 - **Какие старые выводы по GPU-проходам теперь `UNVERIFIED` (старые цифры не переписываются):**
-  - Исторические unthrottled-сравнения `total_frame_ms` и `ms_per_frame` периодических проходов (`ShadowC2`/`ShadowC3`) в секциях ниже: миграция `wgpu 29 → 30` (строки 128–131, *частично перепроверена A/B для 4 приоритетных пар*), старые `res_4k_4x` vs `half_res_ssao` (строки 148–152), Волна 3/4 и `0.1.0-rc3` (`stress_bench` до появления `sample_seq`/`--sync-gpu`), так как в них не проверялось `unique_profiles` и возможен стробоскопический алиасинг 3-слотового кольца с каденсом `4/8` кадров. *(На A/B `wgpu 29.0.4 → 30.0.2` от 2026-12-25 приоритетные пары `highpoly_10m` и `res_4k_4x` на DX12 и Vulkan уже подтверждены в режиме `sync` `600/600`.)*
+  - Исторические unthrottled-сравнения `total_frame_ms` и `ms_per_frame` периодических проходов (`ShadowC2`/`ShadowC3`) в секциях ниже: миграция `wgpu 29 → 30` (строки 148–151, *частично перепроверена A/B для 4 приоритетных пар*), старые `res_4k_4x` vs `half_res_ssao` (строки 168–172), Волна 3/4 и `0.1.0-rc3` (`stress_bench` до появления `sample_seq`/`--sync-gpu`), так как в них не проверялось `unique_profiles` и возможен стробоскопический алиасинг 3-слотового кольца с каденсом `4/8` кадров. *(На A/B `wgpu 29.0.4 → 30.0.2` от 2026-12-25 приоритетные пары `highpoly_10m` и `res_4k_4x` на DX12 и Vulkan уже подтверждены в режиме `sync` `600/600`.)*
 - **Верификация (`2026-12-25`):**
   - `cargo test --offline --locked -p luxury-render --example stress_bench`: **RED** (`repeated_reads`, `limited_report_omits_numeric_ms_per_frame`) → **GREEN `5/5 PASS`** (`periodic_pass_does_not_inflate_per_frame_total` подтвердил: завышает именно `sum_pass_means_ms`, а `total_frame_ms = sum(pf)` учитывает `1/4` и `1/8` точно).
   - `./tools/build.ps1 -Action verify`: **PASS** (`target/` = `7.544 GiB` после release-сборки `stress_bench`, `D:` свободно `5.19 GiB`).

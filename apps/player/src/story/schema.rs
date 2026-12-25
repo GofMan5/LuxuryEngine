@@ -111,6 +111,24 @@ impl StoryDocument {
         Ok(Some(doc))
     }
 
+    /// Returns all body and light UUIDs written by `StoryRuntime` so external
+    /// declarative rules cannot target the same entities.
+    pub fn owned_targets(&self) -> luxury_scene::RuleOwnedTargets {
+        let mut owned = luxury_scene::RuleOwnedTargets::default();
+        if let Some(id) = self.finale_spot_light_id {
+            owned.lights.insert(id);
+        }
+        for inter in &self.interactions {
+            for &id in inter.activate_bodies.iter().chain(&inter.deactivate_bodies) {
+                owned.bodies.insert(id);
+            }
+            for lu in &inter.light_updates {
+                owned.lights.insert(lu.light_id);
+            }
+        }
+        owned
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if self.title.trim().is_empty() {
             return Err("story.json title cannot be empty".to_owned());

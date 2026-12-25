@@ -62,6 +62,7 @@ pub(crate) struct App {
 pub(crate) struct NativePlay3D {
     pub(crate) session: luxury_player::play3d::PlaySession3D,
     pub(crate) story: Option<luxury_player::story::StoryRuntime>,
+    pub(crate) rules: Option<luxury_runtime::RulesRuntime>,
     pub(crate) gym: Option<luxury_player::gym::CharacterGymRuntime>,
     pub(crate) models: Arc<Vec<luxury_scene::ModelAsset>>,
     pub(crate) audio: Vec<luxury_scene::AudioAsset>,

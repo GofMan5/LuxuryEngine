@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "cabin_lantern_boost",
+      "enabled": true,
+      "once": false,
+      "cooldown_secs": 0.5,
+      "trigger": {
+        "kind": "on_interact",
+        "trigger_id": "d1936152-3821-5c6e-8cac-44aa4ca054f6"
+      },
+      "actions": [
+        {
+          "kind": "set_light",
+          "light_id": "4ad6a7a2-2394-5370-8677-696a6af98bf0",
+          "color": [1.0, 0.78, 0.38],
+          "intensity": 32.0,
+          "radius": 20.0
+        }
+      ]
+    },
+    {
+      "id": "pier_lantern_enter",
+      "enabled": true,
+      "once": false,
+      "cooldown_secs": 1.0,
+      "trigger": {
+        "kind": "on_enter",
+        "trigger_id": "d1936152-3821-5c6e-8cac-44aa4ca054f6"
+      },
+      "actions": [
+        {
+          "kind": "set_light",
+          "light_id": "23649501-669e-55f2-a77d-3d69b687aa34",
+          "color": [1.0, 0.82, 0.45],
+          "intensity": 20.0,
+          "radius": 16.0
+        }
+      ]
+    }
+  ]
+}

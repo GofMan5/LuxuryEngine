@@ -84,6 +84,16 @@ fn main() -> AppResult<()> {
     if let Some(root) = &options.validate_project {
         let project =
             luxury_scene::load_project(root).map_err(|e| format!("--validate-project: {e}"))?;
+        if let Some(scene) = &project.scene.scene3d {
+            let story_doc = luxury_player::story::StoryDocument::load_optional(root)
+                .map_err(|e| format!("--validate-project: {e}"))?;
+            let reserved = story_doc
+                .as_ref()
+                .map(luxury_player::story::StoryDocument::owned_targets)
+                .unwrap_or_default();
+            luxury_scene::load_optional_rules(root, scene, &reserved)
+                .map_err(|e| format!("--validate-project: {e}"))?;
+        }
         // IDs/counts only: project labels are untrusted and not log instructions.
         println!(
             "event=project_valid schema={} project={} scene={} entities={} assets={}",
@@ -169,8 +179,24 @@ fn main() -> AppResult<()> {
         let project = luxury_scene::load_project(root).map_err(|e| format!("--project: {e}"))?;
         if let Some(scene) = &project.scene.scene3d {
             let mut session = luxury_player::play3d::PlaySession3D::new(scene)?;
-            let story = luxury_player::story::StoryDocument::load_optional(root)?
-                .map(luxury_player::story::StoryRuntime::new);
+            let story_doc = luxury_player::story::StoryDocument::load_optional(root)?;
+            let rules_reserved = story_doc
+                .as_ref()
+                .map(luxury_player::story::StoryDocument::owned_targets)
+                .unwrap_or_default();
+            let story = story_doc.map(luxury_player::story::StoryRuntime::new);
+            let rules = luxury_scene::load_optional_rules(root, scene, &rules_reserved)?
+                .map(luxury_runtime::RulesRuntime::new);
+            let initial_rules_sha = if options.hot_reload {
+                std::fs::read(root.join(luxury_scene::RULES_FILE_NAME))
+                    .ok()
+                    .map(|b| luxury_scene::rules_sha256(&b))
+            } else {
+                None
+            };
+            if let Some(r) = rules.as_ref() {
+                eprintln!("event=rules_loaded count={}", r.rule_count());
+            }
             let gym = luxury_player::gym::CharacterGymRuntime::load_optional(
                 root,
                 session.world(),
@@ -205,10 +231,13 @@ fn main() -> AppResult<()> {
                 root,
                 project.manifest.clone(),
                 &project.scene,
+                rules_reserved,
+                initial_rules_sha,
             );
             native_3d = Some(NativePlay3D {
                 session,
                 story,
+                rules,
                 gym,
                 models: Arc::new(project.models),
                 audio: project.audio,

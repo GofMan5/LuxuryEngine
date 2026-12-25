@@ -183,6 +183,7 @@
 **Решение.** Введён собственный формат `.luxpak` (`LUXPAK01`, 4 KiB выравнивание, SHA-256 на каждую запись, ограниченный LZ77-кодек в `crates/luxury-assets/src/luxpak.rs`), оптимизация кэша вершин / `LOD1..LOD3` / `f16`+octahedral упаковка (`mesh_opt.rs`), иерархические `PrefabDocument` с overrides (`prefab.rs`) и транзакционный `DebouncedWatcher` / `HotReloadRegistry` (`hot_reload.rs`). Полноценный BC7/KTX2 транскодер и WASM/Rhai sandbox scripting-VM оформляются отдельными этапами при подключении аудитированных чистых Rust-крейтов.
 
 **Последствия и проверка.** Нулевые C-биндинги и `unsafe_code = "forbid"` сохранены; случайный доступ к `LOD2` и отказ на compression bomb/битый хэш подтверждены юнит-тестами. Пересмотр — при утверждении чистых Rust крейтов для BC7 (`intel_tex_2` unsafe не допускается без исключения) и sandboxed scripting (бюджет `< 0.5 ms/tick`).
+- **Промежуточный срез (2026-12-25, `ADR-025` НЕ закрыт):** добавлены декларативные hot-reload правила `rules.json` v1 (`on_enter`/`on_interact` → `set_light`/`set_body_active`, `crates/luxury-scene/src/rules.rs`, `crates/luxury-runtime/src/rules3d.rs`, `apps/player/src/hot_reload.rs`, `games/quiet-bay-beacon/rules.json`). Это **не** скриптовый язык (нет выражений/циклов/функций/FS/сети/shell); удаление правила не откатывает уже выполненные изменения мира. Полноценный sandboxed scripting и BC7/KTX2 транскодер остаются открытыми.
 
 ## Шаблон нового ADR
 

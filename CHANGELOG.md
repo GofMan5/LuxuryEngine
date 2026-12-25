@@ -5,6 +5,14 @@ All notable changes are recorded from verified project history in [docs/project/
 ## [Unreleased]
 
 ### Added
+- **End-to-end Live Hot-Reload with Last-Known-Good Rollback (`LuxuryEngine 1.1`, zero new dependencies):**
+  - **`crates/luxury-scene/src/hot_reload.rs` (`AssetWatchSet`, `ProjectHotReloader`):** `cap_std`-scoped debounced poller (`250 ms`), ignores `.bak`/`.tmp`/`.luxury/`, rejects `..`/symlinks/reparse points, silently retries Windows sharing violations (`os error 32`/`33`) and empty partial writes, validates `.gltf`/`.png`/scene before commit, and preserves Last-Known-Good on any error.
+  - **`crates/luxury-scene/src/gateway/mod.rs`:** `replace_model_asset`, `check_external_scene_conflict` (`NoChange`/`ApplySafe`/`ConflictDirty`/`ConflictPlayActive`), and `reload_scene_from_disk` (refuses while `play_active`).
+  - **`crates/luxury-render/src/cache/hot_reload.rs` (`ReloadableShader`, `ShaderReloadError`):** safe WGSL hot-reload for `mesh.wgsl`, `mesh_bindless.wgsl`, and `post.wgsl` wrapped in `device.push_error_scope(ErrorFilter::Validation)` resolved via `std::task::Waker::noop()` (zero new deps), plus `invalidate_cached_assets`.
+  - **`crates/luxury-runtime`:** `ModelRenderCache::invalidate_asset` and `PlaySession3D::invalidate_model_asset`.
+  - **`apps/editor/src/hot_reload.rs` + `ui/{mod,toolbar}.rs`:** automatic debounced asset/scene hot-reload logging `Info`/`Error` to Console, toolbar `Reload` button, and non-destructive `Scene changed on disk: Reload / Keep` banner when `dirty` or `play_active`.
+  - **`apps/player/src/hot_reload.rs` + `--hot-reload`:** opt-in windowed `--project` watcher (off by default, zero benchmark/release impact) swapping reloaded `.gltf` models safely via `Arc::get_mut` when no frame worker holds a clone.
+  - **Tests:** `crates/luxury-scene/tests/hot_reload.rs` (`3/3`) and `crates/luxury-render/tests/shader_hot_reload_gpu.rs` (`1/1` Vulkan & DX12, pixel-identical LKG verification).
 - **Upgraded `first_fps_slice` into an official `LuxuryEngine 1.1` playable 3D demo (`apps/player/examples/first_fps_slice/`):**
   - Split monolithic `arena.rs` (`931` lines) into compact domain modules (`main.rs`, `arena.rs`, `enemies.rs`, `waves.rs`, `sfx.rs`, `props.rs`, `tests.rs`) with zero new Cargo crates.
   - Added rigged hostile `humanoid.gltf` enemies (reused from `games/character-gym/assets/`, rendered via instanced `BoneMat3x4` SSBO skinning) navigating around cover props via 4-tile `ChunkedNavMesh` + `find_path` + `step_crowd_orca` with `Chase`/`Attack`/`HitReact`/`Dead` FSM, body/headshot hitboxes, and timed corpse despawn.

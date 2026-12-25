@@ -2,6 +2,24 @@
 
 Дата актуального обновления: 2026-12-25. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Live Hot-Reload (`WGSL` + `glTF/PNG` + сцена) с откатом Last-Known-Good (`1.1`, 2026-12-25)
+
+- **Разгрузка `target/` и закрытие пробела `wgpu 30.0.2`:**
+  - `cargo clean --profile dev` (release-кэш сохранён): `target/` **`8.113 GiB`** (`8 711 608 548` B) → **`3.797 GiB`** (`4 077 306 880` B) → `5.282 GiB` после `scene3d_mesh_playable_gpu` → `8.114 GiB` после `verify` → **`8.552 GiB`** (`9 182 816 359` B) после полной GPU-матрицы (`CAPTURES_EXISTS=False`, `LINGERING_PIDS=0`).
+  - **`scene3d_mesh_playable_gpu` (`wgpu 30.0.2`):** **PASS** — **Vulkan `10/10`** (`35.33s`), **DX12 `10/10`** (`41.83s`).
+- **Архитектура Live Hot-Reload (ноль новых зависимостей, `Cargo.lock` не изменён, `PROD_FORBIDDEN_HITS=0`, `PII_HITS=0`):**
+  - `crates/luxury-scene/src/hot_reload.rs` (`602` total / `546` code): `AssetWatchSet` (`cap_std`, `DEFAULT_DEBOUNCE = 250 ms`, игнор `.bak`/`.tmp`/`.luxury/`, отказ `..`/symlinks/reparse, тихий retry на `os error 32/33` и пустых частичных записях) + `ProjectHotReloader`.
+  - `crates/luxury-scene/src/gateway/mod.rs`: `replace_model_asset`, `check_external_scene_conflict` (`NoChange`/`ApplySafe`/`ConflictDirty`/`ConflictPlayActive`), `reload_scene_from_disk` (отказ при `play_active`).
+  - `crates/luxury-render/src/cache/hot_reload.rs` (`441` total / `414` code): `ReloadableShader::{Mesh, MeshBindless, Post}`, `ShaderReloadError`, `device.push_error_scope(ErrorFilter::Validation)` + `std::task::Waker::noop()`, `invalidate_cached_assets` (без раздувания `init.rs`/`resources.rs`).
+  - `crates/luxury-runtime/src/{scene3d_meshes/cache.rs, play3d.rs}`: `ModelRenderCache::invalidate_asset` и `PlaySession3D::invalidate_model_asset`.
+  - `apps/editor/src/hot_reload.rs` (`217` total / `197` code) + `ui/{mod,toolbar}.rs`: авто-опрос `250 ms`, Console `Info`/`Error`, кнопка `Reload`, баннер конфликта `Reload`/`Keep` при `dirty` или `play_active`.
+  - `apps/player/src/hot_reload.rs` (`86` total / `76` code) + `--hot-reload` (выключен по умолчанию, `Arc::get_mut` с `pending_models`).
+- **Тесты и полная верификация:**
+  - `luxury-scene --test hot_reload`: **`3/3 PASS`** (`0.02s` — валидный glTF, битые glTF/JSON/`NaN`/PNG, пустая запись, symlink-escape, `dirty` и `play_active` защита).
+  - `luxury-render --test shader_hot_reload_gpu`: **PASS** — **Vulkan `1/1`** (`1.29s`), **DX12 `1/1`** (`1.67s`, попиксельно идентичный LKG-откат при сломанном WGSL + визуальное изменение при валидном).
+  - `./tools/build.ps1 -Action verify` (12 крейтов, `fmt --check`, `clippy -D warnings`, `cargo test --workspace`, `luxury-headless`): **PASS**.
+  - GPU-матрица **Vulkan & DX12**: `luxury-render --lib` (`12/12` Vk `12.54s` / DX12 `14.56s`), `luxury-editor --bin` (`4/4` Vk `2.71s` / DX12 `6.31s`), `openworld_gpu` (`0.43s`/`1.81s`), `quiet_bay_gpu` (`0.92s`/`2.57s`), `character_gym_gpu` (`2.43s`/`3.95s`) — **все PASS**.
+
 ## Пост-`wgpu 30.0.2` регрессия и официальная 3D-демка `first_fps_slice` (`1.1`, 2026-12-25)
 
 - **Очистка кэша (`cargo clean --profile dev`, с сохранением release-кэша):** `target/` `8.437 GiB` (`9 059 079 258` B) → `3.797 GiB` (`4 077 306 880` B) → `5.733 GiB` после `run-3d-suite` → **`8.113 GiB`** (`8 711 608 548` B) после полного `verify`.

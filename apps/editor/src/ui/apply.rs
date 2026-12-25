@@ -264,6 +264,9 @@ impl UiModel {
                     self.status_note = Some(msg);
                 }
                 UiAction::CookCache
+                | UiAction::ReloadAssets
+                | UiAction::AcceptExternalScene
+                | UiAction::KeepLocalScene
                 | UiAction::NewEmpty3dProject
                 | UiAction::ExportStandaloneZip => {
                     // Handled by host window with access to project root.

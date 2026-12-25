@@ -91,6 +91,10 @@ impl App {
         let (Some(renderer), Some(window)) = (&mut self.renderer, &self.window) else {
             return Ok((false, 0, 0));
         };
+        if let Some(mut hr) = play.hot_reload.take() {
+            hr.poll_tick(play, renderer);
+            play.hot_reload = Some(hr);
+        }
 
         let t_cpu = Instant::now();
         let cpu_start_us =

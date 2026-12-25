@@ -5,6 +5,7 @@ mod audio;
 mod bench;
 mod cli;
 mod content;
+mod hot_reload;
 mod query_cli;
 #[cfg(test)]
 mod tests;
@@ -199,6 +200,12 @@ fn main() -> AppResult<()> {
                 initial.meshes.len(),
                 initial.boxes.quads.len()
             );
+            let hot_reload = crate::hot_reload::PlayerHotReload::try_new(
+                options.hot_reload,
+                root,
+                project.manifest.clone(),
+                &project.scene,
+            );
             native_3d = Some(NativePlay3D {
                 session,
                 story,
@@ -208,6 +215,7 @@ fn main() -> AppResult<()> {
                 hud_scene: hud::initial_scene(),
                 sound_scratch: Vec::with_capacity(luxury_runtime::MAX_SOUND_EVENTS),
                 paused: false,
+                hot_reload,
             });
             (SpriteScene::default(), SpriteCamera::default(), None)
         } else {

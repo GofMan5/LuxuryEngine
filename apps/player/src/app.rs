@@ -68,6 +68,7 @@ pub(crate) struct NativePlay3D {
     pub(crate) hud_scene: OverlayScene,
     pub(crate) sound_scratch: Vec<luxury_runtime::SoundEvent3D>,
     pub(crate) paused: bool,
+    pub(crate) hot_reload: Option<crate::hot_reload::PlayerHotReload>,
 }
 
 impl App {

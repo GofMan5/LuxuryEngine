@@ -191,6 +191,13 @@ pub fn draw_toolbar(
                         *p.open_palette = true;
                     }
                     if ui
+                        .small_button("Reload")
+                        .on_hover_text("Reload modified assets & check scene on disk")
+                        .clicked()
+                    {
+                        actions.push((key(), UiAction::ReloadAssets));
+                    }
+                    if ui
                         .selectable_label(!*p.bottom_collapsed, "Log")
                         .on_hover_text("Toggle Bottom Drawer")
                         .clicked()

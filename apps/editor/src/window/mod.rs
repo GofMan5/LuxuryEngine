@@ -181,7 +181,12 @@ pub fn run_editor(options: EditorOptions) -> Result<(), Box<dyn Error>> {
     }
     let ctx = Context::default();
     ctx.set_fonts(FontDefinitions::default());
+    let initial_hot_reload = {
+        let gw = gateway.lock().map_err(|_| "gateway lock poisoned")?;
+        crate::hot_reload::EditorHotReload::new(&options.project, &gw)
+    };
     let mut app = EditorApp {
+        hot_reload: initial_hot_reload,
         options,
         session,
         gateway,
@@ -225,6 +230,7 @@ pub fn run_editor(options: EditorOptions) -> Result<(), Box<dyn Error>> {
 
 #[cfg(not(test))]
 struct EditorApp {
+    hot_reload: crate::hot_reload::EditorHotReload,
     options: EditorOptions,
     session: Uuid,
     gateway: Arc<Mutex<CommandGateway>>,
@@ -289,14 +295,46 @@ impl EditorApp {
             return;
         }
         let mut gateway_actions = Vec::new();
-        let (mut cook_req, mut new_proj_req, mut export_req) = (false, false, false);
+        let (
+            mut cook_req,
+            mut new_proj_req,
+            mut export_req,
+            mut reload_req,
+            mut accept_ext_req,
+            mut keep_local_req,
+            mut saved_req,
+        ) = (false, false, false, false, false, false, false);
         for item in actions {
             match item.1 {
                 UiAction::CookCache => cook_req = true,
                 UiAction::NewEmpty3dProject => new_proj_req = true,
                 UiAction::ExportStandaloneZip => export_req = true,
+                UiAction::ReloadAssets => reload_req = true,
+                UiAction::AcceptExternalScene => accept_ext_req = true,
+                UiAction::KeepLocalScene => keep_local_req = true,
+                UiAction::Save => {
+                    saved_req = true;
+                    gateway_actions.push(item.clone());
+                }
                 _ => gateway_actions.push(item.clone()),
             }
+        }
+        if reload_req {
+            self.hot_reload.poll_tick(
+                &self.gateway,
+                &mut self.render_cache_3d,
+                self.renderer.as_mut(),
+                &mut self.world_3d,
+                &mut self.ui,
+                true,
+            );
+        }
+        if accept_ext_req {
+            self.hot_reload
+                .accept_pending_scene(&self.gateway, &mut self.world_3d, &mut self.ui);
+        }
+        if keep_local_req {
+            self.hot_reload.keep_local_scene(&mut self.ui);
         }
         if cook_req {
             self.ui.status_note = Some(
@@ -394,6 +432,12 @@ impl EditorApp {
             };
             (rev_before, rev_after, play_before, play_after, play_init)
         };
+        if saved_req
+            && let Ok(gw) = self.gateway.lock()
+            && !gw.dirty()
+        {
+            self.hot_reload.sync_saved_baseline(&gw);
+        }
         if play_after != play_before {
             self.gizmo_drag = None;
             if play_after {
@@ -516,6 +560,14 @@ impl EditorApp {
         ) else {
             return;
         };
+        let _hr_changed = self.hot_reload.poll_tick(
+            &self.gateway,
+            &mut self.render_cache_3d,
+            Some(renderer),
+            &mut self.world_3d,
+            &mut self.ui,
+            false,
+        );
         let raw_input = egui_state.take_egui_input(window);
         let physical = window.inner_size();
         let cam_view = self

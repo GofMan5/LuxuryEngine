@@ -75,6 +75,12 @@ pub enum UiAction {
     CookCache,
     /// Upgrade the authoring scene schema in memory via `CommandGateway::migrate_schema`.
     MigrateSchema,
+    /// Trigger immediate hot-reload check of project assets and scene files.
+    ReloadAssets,
+    /// Accept an externally modified `main.scene.json` after conflict confirmation.
+    AcceptExternalScene,
+    /// Dismiss external scene change banner and keep local edits.
+    KeepLocalScene,
     NewEmpty3dProject,
     ExportStandaloneZip,
     /// Apply or clear the scene3d heightfield terrain atomically.
@@ -110,6 +116,7 @@ pub struct UiModel {
     pub play_paused: bool,
     pub pending_step: bool,
     pub pending_focus: bool,
+    pub external_scene_conflict: Option<String>,
     theme_initialized: bool,
     key_counter: u64,
     entity_counter: u64,
@@ -144,6 +151,7 @@ impl Default for UiModel {
             play_paused: false,
             pending_step: false,
             pending_focus: false,
+            external_scene_conflict: None,
             theme_initialized: false,
             key_counter: 0,
             entity_counter: 0,
@@ -407,6 +415,31 @@ impl UiModel {
                     backend_label,
                 },
             );
+
+            if let Some(conflict_msg) = self.external_scene_conflict.as_deref() {
+                egui::Panel::top("external_scene_conflict_banner")
+                    .resizable(false)
+                    .frame(theme::bar_frame(theme::colors::CONTROL))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                egui::RichText::new(conflict_msg)
+                                    .small()
+                                    .strong()
+                                    .color(theme::colors::WARN),
+                            );
+                            if ui
+                                .add_enabled(!play_active, egui::Button::new("Reload").small())
+                                .clicked()
+                            {
+                                actions.push((key(), UiAction::AcceptExternalScene));
+                            }
+                            if ui.small_button("Keep").clicked() {
+                                actions.push((key(), UiAction::KeepLocalScene));
+                            }
+                        });
+                    });
+            }
 
             if !self.layout.left_collapsed {
                 picked_selection = outliner::draw_outliner_panel(

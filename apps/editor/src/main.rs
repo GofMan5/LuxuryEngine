@@ -3,6 +3,7 @@
 //! and optional host-granted `--mcp-stdio` integration over one shared `CommandGateway`.
 
 mod gpu;
+mod hot_reload;
 mod picking3d;
 mod project_export;
 #[cfg(test)]

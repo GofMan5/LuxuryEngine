@@ -7,6 +7,7 @@ use std::time::Duration;
 pub(crate) struct Options {
     pub(crate) smoke: bool,
     pub(crate) no_audio: bool,
+    pub(crate) hot_reload: bool,
     pub(crate) backend: Option<String>,
     pub(crate) present_mode: Option<String>,
     pub(crate) msaa: Option<u32>,
@@ -33,6 +34,7 @@ impl Options {
             match arg.as_str() {
                 "--smoke" if !options.smoke => options.smoke = true,
                 "--no-audio" if !options.no_audio => options.no_audio = true,
+                "--hot-reload" if !options.hot_reload => options.hot_reload = true,
                 "--runtime-smoke" if !options.runtime_smoke => options.runtime_smoke = true,
                 "--simulate-project" if !options.simulate_project => {
                     options.simulate_project = true;
@@ -145,6 +147,19 @@ impl Options {
                 || options.validate_project.is_some())
         {
             return Err("--benchmark-frames requires a windowed --project run".to_owned());
+        }
+        if options.hot_reload
+            && (options.project.is_none()
+                || options.runtime_smoke
+                || options.simulate_project
+                || options.simulate_game
+                || options.simulate_game3d
+                || options.cook_cache
+                || options.migrate_project
+                || options.mcp_stdio
+                || options.validate_project.is_some())
+        {
+            return Err("--hot-reload requires a windowed --project run".to_owned());
         }
         if options.no_audio
             && (options.project.is_none()

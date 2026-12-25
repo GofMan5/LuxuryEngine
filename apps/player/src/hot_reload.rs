@@ -1,0 +1,86 @@
+//! Optional debounced `--hot-reload` watcher for `luxury-player`.
+//!
+//! Disabled by default (zero runtime/benchmark overhead). When enabled via `--hot-reload`,
+//! polls watched project `.gltf` assets every `250 ms` on the frame/tick boundary and swaps
+//! updated meshes safely while keeping the Last-Known-Good geometry on any error.
+
+use crate::app::NativePlay3D;
+use luxury_render::Renderer;
+use luxury_scene::{DEFAULT_DEBOUNCE, ModelAsset, ProjectHotReloader, ProjectManifest, Scene};
+use std::{path::Path, sync::Arc, time::Instant};
+
+pub(crate) struct PlayerHotReload {
+    reloader: ProjectHotReloader,
+    start: Instant,
+    last_poll: Instant,
+    pending_models: Vec<ModelAsset>,
+}
+
+impl PlayerHotReload {
+    pub(crate) fn try_new(
+        enabled: bool,
+        project_root: &Path,
+        manifest: ProjectManifest,
+        scene: &Scene,
+    ) -> Option<Self> {
+        if !enabled {
+            return None;
+        }
+        let now = Instant::now();
+        match ProjectHotReloader::new(project_root, manifest, scene, DEFAULT_DEBOUNCE) {
+            Ok(reloader) => {
+                eprintln!(
+                    "event=player_hot_reload_enabled debounce_ms={}",
+                    DEFAULT_DEBOUNCE.as_millis()
+                );
+                Some(Self {
+                    reloader,
+                    start: now,
+                    last_poll: now,
+                    pending_models: Vec::new(),
+                })
+            }
+            Err(err) => {
+                eprintln!("event=player_hot_reload_init_failed error={err}");
+                None
+            }
+        }
+    }
+
+    pub(crate) fn poll_tick(&mut self, play: &mut NativePlay3D, renderer: &mut Renderer) {
+        let now = Instant::now();
+        if now.saturating_duration_since(self.last_poll) >= DEFAULT_DEBOUNCE {
+            self.last_poll = now;
+            let now_ms = u64::try_from(now.saturating_duration_since(self.start).as_millis())
+                .unwrap_or(u64::MAX);
+            let outcome = self.reloader.poll_and_reload(now_ms);
+            for err in outcome.errors {
+                eprintln!("event=player_hot_reload_error error={err}");
+            }
+            for msg in outcome.info {
+                eprintln!("event=player_hot_reload_info msg=\"{msg}\"");
+            }
+            self.pending_models.extend(outcome.models_updated);
+        }
+        if self.pending_models.is_empty() {
+            return;
+        }
+        // Apply only when no in-flight frame job holds a clone of `play.models`.
+        let Some(models_mut) = Arc::get_mut(&mut play.models) else {
+            return;
+        };
+        let mut inv_geoms = Vec::new();
+        let mut inv_texs = Vec::new();
+        for updated in self.pending_models.drain(..) {
+            let id = updated.id;
+            let (g, t) = play.session.invalidate_model_asset(id);
+            inv_geoms.extend(g);
+            inv_texs.extend(t);
+            play.session.prewarm(std::slice::from_ref(&updated));
+            if let Some(slot) = models_mut.iter_mut().find(|m| m.id == id) {
+                *slot = updated;
+            }
+        }
+        renderer.invalidate_cached_assets(&inv_geoms, &inv_texs);
+    }
+}

@@ -40,6 +40,9 @@ fn main() {
     let max_vram_mib: u64 = arg_val(&args, "--max-vram-mib")
         .and_then(|v| v.parse().ok())
         .unwrap_or(DEFAULT_VRAM_GUARD_MIB);
+    let sync_gpu = args.iter().any(|a| a == "--sync-gpu");
+    let no_heavy_cap = args.iter().any(|a| a == "--no-heavy-cap");
+    let mode_str = if sync_gpu { "sync" } else { "unthrottled" };
 
     let backends = match backend_name {
         "dx12" => wgpu::Backends::DX12,
@@ -82,7 +85,7 @@ fn main() {
     .expect("request_device failed");
 
     println!(
-        "ADAPTER name=\"{}\" backend={:?} driver=\"{}\" timestamps={} bindless_active={} max_sampled_tex={} max_tex_2d={} max_buf_mib={} max_storage_mib={}",
+        "ADAPTER name=\"{}\" backend={:?} driver=\"{}\" mode={mode_str} no_heavy_cap={no_heavy_cap} timestamps={} bindless_active={} max_sampled_tex={} max_tex_2d={} max_buf_mib={} max_storage_mib={}",
         info.name,
         info.backend,
         info.driver_info,
@@ -93,6 +96,7 @@ fn main() {
         limits.max_buffer_size / (1024 * 1024),
         limits.max_storage_buffer_binding_size / (1024 * 1024)
     );
+    println!("NOTE mode={mode_str}: sync and unthrottled timings are NOT directly comparable.");
 
     let mut renderer = OffscreenRenderer::new(device, queue);
     renderer.set_metrics_enabled(true);
@@ -129,6 +133,8 @@ fn main() {
                     base_warmup: warmup,
                     timeout_s,
                     max_vram_mib,
+                    sync_gpu,
+                    no_heavy_cap,
                 },
             );
         }

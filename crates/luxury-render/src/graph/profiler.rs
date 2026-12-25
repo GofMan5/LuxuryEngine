@@ -25,6 +25,8 @@ pub struct PassTiming {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GpuFrameProfile {
+    /// Monotonic identifier of the harvested GPU timestamp sample (`0` = none harvested yet).
+    pub sample_seq: u64,
     pub total_gpu_ms: f64,
     pub passes: Vec<PassTiming>,
     pub timestamps_supported: bool,
@@ -116,6 +118,11 @@ impl GpuTimestampProfiler {
         &self.last_profile
     }
 
+    /// Monotonic counter incremented each time a new GPU timestamp sample is harvested.
+    pub fn sample_seq(&self) -> u64 {
+        self.last_profile.sample_seq
+    }
+
     /// Harvests any finished previous ring slot without blocking and resets the active slot.
     pub fn begin_frame(&mut self, queue: &wgpu::Queue) {
         if !self.supported || self.slots.is_empty() {
@@ -150,6 +157,7 @@ impl GpuTimestampProfiler {
                         .push(PassTiming { name, gpu_ms: ms });
                 }
                 drop(raw);
+                self.last_profile.sample_seq = self.last_profile.sample_seq.wrapping_add(1).max(1);
                 self.last_profile.total_gpu_ms = total_ms;
                 self.last_profile.timestamps_supported = true;
             }
@@ -238,5 +246,125 @@ impl GpuTimestampProfiler {
                     Ordering::Release,
                 );
             });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn submit_timed_clear(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        profiler: &mut GpuTimestampProfiler,
+        color_view: &wgpu::TextureView,
+    ) {
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("profiler sample_seq test encoder"),
+        });
+        let ts =
+            profiler
+                .reserve_pass("TestSeq")
+                .map(|(qs, b, e)| wgpu::RenderPassTimestampWrites {
+                    query_set: qs,
+                    beginning_of_pass_write_index: Some(b),
+                    end_of_pass_write_index: Some(e),
+                });
+        {
+            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("profiler sample_seq test pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: color_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: ts,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+        }
+        profiler.end_frame_and_resolve(&mut encoder);
+        queue.submit([encoder.finish()]);
+        profiler.arm_readback_after_submit();
+        let _ = device.poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: Some(Duration::from_secs(5)),
+        });
+    }
+
+    #[test]
+    #[ignore = "requires GPU device with TIMESTAMP_QUERY"]
+    fn profiler_sample_seq_increments_on_harvest_only() {
+        let backend = match std::env::var("LUXURY_TEST_BACKEND").as_deref() {
+            Ok("dx12") => wgpu::Backends::DX12,
+            Ok("vulkan") => wgpu::Backends::VULKAN,
+            _ => panic!("Set LUXURY_TEST_BACKEND=dx12 or vulkan"),
+        };
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: backend,
+            flags: wgpu::InstanceFlags::empty(),
+            memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
+            backend_options: wgpu::BackendOptions::default(),
+            display: None,
+        });
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            ..Default::default()
+        }))
+        .expect("GPU adapter");
+        if !adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+            eprintln!("SKIP: adapter lacks TIMESTAMP_QUERY");
+            return;
+        }
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("profiler sample_seq test device"),
+            required_features: wgpu::Features::TIMESTAMP_QUERY,
+            ..Default::default()
+        }))
+        .expect("request_device");
+        let tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("profiler sample_seq target"),
+            size: wgpu::Extent3d {
+                width: 4,
+                height: 4,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+
+        let mut profiler = GpuTimestampProfiler::new(&device);
+        assert_eq!(profiler.sample_seq(), 0);
+        assert_eq!(profiler.last_profile().sample_seq, 0);
+
+        // No submission yet: sample_seq must stay 0.
+        profiler.begin_frame(&queue);
+        assert_eq!(profiler.sample_seq(), 0);
+
+        submit_timed_clear(&device, &queue, &mut profiler, &view);
+        profiler.begin_frame(&queue);
+        assert_eq!(profiler.sample_seq(), 1);
+        assert_eq!(profiler.last_profile().sample_seq, 1);
+        assert_eq!(profiler.last_profile().passes.len(), 1);
+
+        // Second begin_frame without a new submitted frame must NOT increment sample_seq.
+        profiler.begin_frame(&queue);
+        assert_eq!(profiler.sample_seq(), 1);
+
+        submit_timed_clear(&device, &queue, &mut profiler, &view);
+        profiler.begin_frame(&queue);
+        assert_eq!(profiler.sample_seq(), 2);
+        assert_eq!(profiler.last_profile().sample_seq, 2);
     }
 }

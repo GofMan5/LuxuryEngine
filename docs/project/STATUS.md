@@ -2,6 +2,31 @@
 
 Дата актуального обновления: 2026-12-25. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Постоянное исправление измерения GPU-проходов в `stress_bench` (2026-12-25)
+
+- **Проблема (зафиксирована и закрыта):** в `unthrottled`-цикле 3-слотовое кольцо `GpuTimestampProfiler` пропускает часть кадров, а старый `runner.rs` повторно учитывал один и тот же `last_profile()` (`repeated_reads_of_same_profile_count_as_one_sample` падал: `left: 5, right: 1`). Кроме того, при `LIMITED` (`unique_profiles < measured_frames`) печатались числовые `ms_per_frame`/`total_frame_ms` (`limited_report_omits_numeric_ms_per_frame` падал), а `total_sample_ms` вводил в заблуждение, суммируя условные средние по проходам (`sum(sum_i / cnt_i)`).
+- **Исправление (без блокировок в движке, без новых зависимостей, `unsafe_code = "forbid"`):**
+  - `crates/luxury-render/src/graph/profiler.rs`: добавлены `GpuFrameProfile::sample_seq: u64` (`0` = профиль ещё не собран, монотонный инкремент `wrapping_add(1).max(1)` при каждом новом harvest в `begin_frame`), метод `GpuTimestampProfiler::sample_seq()` и GPU-тест `profiler_sample_seq_increments_on_harvest_only`. Профайлер движка остаётся полностью неблокирующим.
+  - `crates/luxury-render/examples/stress_bench/{main,runner}.rs`: `GpuSampleAccum` учитывает каждый `sample_seq` ровно один раз; добавлены флаги `--sync-gpu` и `--no-heavy-cap` (по умолчанию остаются `unthrottled` и `heavy_frames`). В каждый отчёт пишется `mode=sync|unthrottled` (`sync` и `unthrottled` несопоставимы напрямую!), `unique_profiles=X/Y`, `coverage_pct`, статус `LIMITED` при `unique_profiles < measured_frames` (или `FULL` при `100%`).
+  - В **`LIMITED`**: `ms_per_frame=N/A`, `total_frame_ms=N/A`, `gpu_cap_fps=N/A`, в `PERIODIC=` — `ms_per_frame=N/A:LIMITED` (числовым остаётся только `ms_per_sample`).
+  - **`total_sample_ms` переименован в `sum_pass_means_ms`** (`sum(sum_i / cnt_i)` — сумма условных средних; НЕ покадровый итог!). Покадровый амортизированный итог `total_frame_ms` (`sum(sum_i / unique)`, равен среднему `GPU_DIST`) выводится **только в `FULL`**.
+- **Как мерить правильно:**
+  - Для **GPU-проходов и `total_frame_ms`:** `--release --sync-gpu --no-heavy-cap --frames 600 --warmup 60` (ожидается `unique_profiles=600/600`, `status=FULL`, `ShadowC2=150/600`, `ShadowC3=75/600` по каденсу `prepass_encode.rs:69-73`).
+  - Для **CPU/pipelined throughput (`elapsed_s`, `cpu_eng`, `sub`, `enc`):** дефолтный `unthrottled` (при `status=LIMITED` числовой `ms_per_frame` не выводится).
+  - Всегда записывать `nvidia-smi` перед запуском; при `util >= 10%` — метка `[BUSY GPU]`.
+- **Какие старые выводы по GPU-проходам теперь `UNVERIFIED` (старые цифры не переписываются):**
+  - Исторические unthrottled-сравнения `total_frame_ms` и `ms_per_frame` периодических проходов (`ShadowC2`/`ShadowC3`) в секциях ниже: миграция `wgpu 29 → 30` (строки 101–104, *частично перепроверена A/B для 4 приоритетных пар*), старые `res_4k_4x` vs `half_res_ssao` (строки 121–125), Волна 3/4 и `0.1.0-rc3` (`stress_bench` до появления `sample_seq`/`--sync-gpu`), так как в них не проверялось `unique_profiles` и возможен стробоскопический алиасинг 3-слотового кольца с каденсом `4/8` кадров. *(На A/B `wgpu 29.0.4 → 30.0.2` от 2026-12-25 приоритетные пары `highpoly_10m` и `res_4k_4x` на DX12 и Vulkan уже подтверждены в режиме `sync` `600/600`.)*
+- **Верификация (`2026-12-25`):**
+  - `cargo test --offline --locked -p luxury-render --example stress_bench`: **RED** (`repeated_reads`, `limited_report_omits_numeric_ms_per_frame`) → **GREEN `5/5 PASS`** (`periodic_pass_does_not_inflate_per_frame_total` подтвердил: завышает именно `sum_pass_means_ms`, а `total_frame_ms = sum(pf)` учитывает `1/4` и `1/8` точно).
+  - `./tools/build.ps1 -Action verify`: **PASS** (`target/` = `7.544 GiB` после release-сборки `stress_bench`, `D:` свободно `5.19 GiB`).
+  - `luxury-render --lib -- --ignored --test-threads=1`: **DX12 `13/13 PASS`** (`24.07s`), **Vulkan `13/13 PASS`** (`16.35s`) — включая новый **`profiler_sample_seq_increments_on_harvest_only`**.
+  - **`highpoly_10m --release --sync-gpu --no-heavy-cap --frames 600 --warmup 60` (`RTX 3060`, проверка покрытия/каденса; абсолютные времена отмечены `[BUSY GPU]`):**
+    - **DX12** (`[BUSY GPU]`, `35%`, `31.20 W`, `1125/5001 MHz`): `unique_profiles=600/600` (`100.0%`, `status=FULL`), **`sum_pass_means_ms=22.715`**, **`total_frame_ms=17.035`** (= `GPU_DIST avg=17.035`; разница `5.680 ms` = `(3.585-0.896)+(3.418-0.427)` невыполненных `3/4` `ShadowC2` и `7/8` `ShadowC3`), **`ShadowC2=150/600`**, **`ShadowC3=75/600`**.
+    - **Vulkan** (`[BUSY GPU]`, `32%`, `30.70 W`, `945/5001 MHz`): `unique_profiles=600/600` (`100.0%`, `status=FULL`), **`sum_pass_means_ms=18.326`**, **`total_frame_ms=12.642`** (= `GPU_DIST avg=12.642`; разница `5.684 ms` = `(3.478-0.869)+(3.514-0.439)`), **`ShadowC2=150/600`**, **`ShadowC3=75/600`**.
+    - *(Чистые `[CLEAN]` времена `highpoly_10m` `600/600` были сняты ранее в этом же срезе: DX12 `7%` → `11.903 ms`, Vulkan `5%` → `8.894 ms`.)*
+  - **Smoke дефолтного `unthrottled` DX12 (`heavy_frames=60`, `[BUSY GPU]` `82%`):** `mode=unthrottled unique_profiles=5/60 coverage_pct=8.3 status=LIMITED sum_pass_means_ms=23.381 total_frame_ms=N/A gpu_cap_fps=N/A`, `ShadowC2:samples=2/5:ms_per_sample=3.630:ms_per_frame=N/A:LIMITED`, `ShadowC3:samples=1/5:ms_per_sample=3.655:ms_per_frame=N/A:LIMITED` (числовой `ms_per_frame` отсутствует).
+  - **Примечание по `AGENTS.md`:** `crates/luxury-render/examples/stress_bench/vectors.rs` — `724` строки (`> 600` ориентира, `< 1000` жёсткого потолка; объединяет конфигурации векторов и процедурные билдеры сцен), не дробился в этом срезе.
+
 ## Чистый A/B перформанса `wgpu 29.0.4 → 30.0.2` (`ADR-026`, 2026-12-25)
 
 - **Методика:** база `A = 674572d^` (`2323bab`, `wgpu 29.0.4`, отдельный worktree на `C:`) vs кандидат `B = 12eb4c5` (`wgpu 30.0.2`, текущий `main`). Сборка строго `--release --offline --locked`, идентичный `stress_bench` (`--frames 600 --warmup 60 --no-heavy-cap`, с `nvidia-smi` перед каждым запуском и чередованием `A/B/A/B` ×3). Критерий подтверждённой регрессии: медиана `B` хуже `A` на `> 5%` **и** диапазоны прогонов не пересекаются.

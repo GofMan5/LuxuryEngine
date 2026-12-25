@@ -2,6 +2,23 @@
 
 Дата актуального обновления: 2026-12-25. Источник истины о выполнении; [ROADMAP](ROADMAP.md) описывает будущее, [QUALITY](QUALITY.md) — gates.
 
+## Опубликован unsigned prerelease `v0.2.0-rc1` (`source_vcs = 058458ca5ce3940a94601ceafc611035e3004d1f`, 2026-12-25)
+
+- **Релиз (`isDraft=false`, `isPrerelease=true`, **`v0.1.0` остаётся `Latest` GA**):** https://github.com/GofMan5/LuxuryEngine/releases/tag/v0.2.0-rc1
+- **GitHub Actions:** `release.yml` run **`51770097718`** (**PASS**, `10m42s`), `ci.yml` run **`51769790062`** (**PASS**, `2m6s`), `audit.yml` run **`51769789967`** (**PASS**, строгий `cargo audit --deny warnings`, `0` ignores).
+- **SHA-256 опубликованных ассетов (`4/4` OK, `USER_ZIP_ENTRIES=18`, `FORBIDDEN=0`, `direct_external_crates=20`, `total_external_crates_win=219`, `signed=false`):**
+  - `LuxuryEngine-0.2.0-rc1-windows-x64.zip` (`14 917 358` B): `88ff38d4d84060a685556c547203f175fcbb31d3850ba4e17ce9e99a03674d2a`
+  - `LuxuryEngine-0.2.0-rc1-windows-x64-symbols.zip` (`42 127 923` B): `f50c47e72c45f85b6114dcf389dc5bf878cd3d8f683487171c056c15fc912331`
+  - `build-manifest.json` (`2 014` B): `e6d9db64d54e6ebdb23a035b6ab957862cf55c004f7892e3ee7c71a9b5828954`
+  - `RELEASE_NOTES.md` ([RELEASE_NOTES_0.2.0-rc1.md](RELEASE_NOTES_0.2.0-rc1.md) неизменён): `238ba5668894243e3e2642fab50c172f87d1dfc1992a92469861cc315bbdd728`
+- **Локальная матрица на скачанных CI-байтах (путь с пробелами и кириллицей `Luxury Релиз 0.2.0-rc1`):**
+  - `test-archive.ps1` (Headless `17/17` + 3 отказа на подмену/удаление): **PASS**;
+  - `test-package.ps1`: **Vulkan `22/22`** (`VULKAN_CORE_CASES=6`, `editor-native-smoke` `frames=8`), **DX12 `22/22`** (`DX12_CORE_CASES=6`, `editor-native-smoke` `frames=8`);
+  - `luxury-editor --headless-check` (`quiet-bay-copy`): **PASS** (`edit=true undo=true dirty=false`); `luxury-server --smoke-ticks 10 --bind 127.0.0.1:0`: **PASS**;
+  - `quiet-bay-beacon`: `--validate-project`, `--simulate-story`, `--smoke` (**Vk & DX12**, `frames=8`), **`--hot-reload --smoke`** (**Vk & DX12**, `debounce_ms=250`, `frames=8`): **все PASS**;
+  - `character-gym`: `--validate-project`, `--smoke` (**Vk & DX12**, `frames=8`): **все PASS**.
+- **Диск и чистота:** `target/` **`8.552 GiB` → `3.797 GiB`** (`cargo clean --profile dev`) → **`7.195 GiB`** (`7 725 443 058` B) после `verify` (`0.2.0`), `dist/` = **`913.61 MiB`** (`957 992 970` B), `CAPTURES_EXISTS=False`, `LINGERING_PIDS=0`.
+
 ## Live Hot-Reload (`WGSL` + `glTF/PNG` + сцена) с откатом Last-Known-Good (`1.1`, 2026-12-25)
 
 - **Разгрузка `target/` и закрытие пробела `wgpu 30.0.2`:**

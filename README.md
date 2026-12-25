@@ -22,7 +22,7 @@ LuxuryEngine targets a clear 1.0 goal: **an external team can build, edit, packa
 
 **Explicit non-goals for 1.0:** Not an Unreal Engine feature clone, no C++ core, no custom RHI/allocator/async executor, no plugin ABI, and no Linux/mobile/web/console release gates. The existing 2D foundation is preserved as non-gating post-1.0 scope ([ADR-023](docs/architecture/ADR.md)).
 
-> **Status:** `0.1.0` (unsigned Windows x64 GA release, `publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Strict `cargo audit --deny warnings` with zero exceptions. See [RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md).
+> **Status:** Stable `Latest`: `0.1.0` ([RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md)) · Preview prerelease: `0.2.0-rc1` ([RELEASE_NOTES_0.2.0-rc1.md](docs/project/RELEASE_NOTES_0.2.0-rc1.md)). Unsigned Windows x64 builds (`publish = false`). Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Strict `cargo audit --deny warnings` with zero exceptions.
 
 <p align="center">
   <img src="docs/media/editor-1280x720.png" alt="LuxuryEngine 3D Editor (1280x720, Vulkan)" width="960" />

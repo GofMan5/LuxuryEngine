@@ -4,6 +4,10 @@ All notable changes are recorded from verified project history in [docs/project/
 
 ## [Unreleased]
 
+## [0.2.0-rc1] — 2026-12-25
+
+First prerelease candidate for the `0.2.0` / `1.1` cycle (`unsigned prerelease`; **`v0.1.0` remains `Latest` GA**). See [RELEASE_NOTES_0.2.0-rc1.md](docs/project/RELEASE_NOTES_0.2.0-rc1.md).
+
 ### Added
 - **End-to-end Live Hot-Reload with Last-Known-Good Rollback (`LuxuryEngine 1.1`, zero new dependencies):**
   - **`crates/luxury-scene/src/hot_reload.rs` (`AssetWatchSet`, `ProjectHotReloader`):** `cap_std`-scoped debounced poller (`250 ms`), ignores `.bak`/`.tmp`/`.luxury/`, rejects `..`/symlinks/reparse points, silently retries Windows sharing violations (`os error 32`/`33`) and empty partial writes, validates `.gltf`/`.png`/scene before commit, and preserves Last-Known-Good on any error.

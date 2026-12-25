@@ -22,7 +22,7 @@
 
 **Осознанные non-goals для 1.0:** не клон Unreal Engine, без C++-ядра, без собственного RHI/аллокатора/async executor, без plugin ABI, без релизных гейтов Linux/mobile/web/consoles. Существующий 2D-фундамент сохранён за рамками 1.0 ([ADR-023](docs/architecture/ADR.md)).
 
-> **Статус:** `0.1.0` (неподписанный Windows x64 GA-релиз, `publish = false`). Двойная лицензия: [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE). Строгий `cargo audit --deny warnings` без единого исключения. См. [RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md).
+> **Статус:** Стабильный `Latest`: `0.1.0` ([RELEASE_NOTES_0.1.0.md](docs/project/RELEASE_NOTES_0.1.0.md)) · Превью prerelease: `0.2.0-rc1` ([RELEASE_NOTES_0.2.0-rc1.md](docs/project/RELEASE_NOTES_0.2.0-rc1.md)). Неподписанные сборки Windows x64 (`publish = false`). Двойная лицензия: [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE). Строгий `cargo audit --deny warnings` без единого исключения.
 
 <p align="center">
   <img src="docs/media/editor-1280x720.png" alt="3D-редактор LuxuryEngine (1280x720, Vulkan)" width="960" />

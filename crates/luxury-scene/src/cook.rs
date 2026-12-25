@@ -276,7 +276,11 @@ fn open_cache_dir(root_dir: &Dir, create: bool) -> io::Result<Option<Dir>> {
     Ok(Some(cur))
 }
 
-fn read_regular_bounded(root_dir: &Dir, relative: &Path, limit: u64) -> io::Result<Vec<u8>> {
+pub(crate) fn read_regular_bounded(
+    root_dir: &Dir,
+    relative: &Path,
+    limit: u64,
+) -> io::Result<Vec<u8>> {
     let mut opts = OpenOptions::new();
     opts.read(true);
     opts.follow(FollowSymlinks::No);
@@ -293,6 +297,10 @@ fn read_regular_bounded(root_dir: &Dir, relative: &Path, limit: u64) -> io::Resu
         return Err(invalid("File exceeds byte budget"));
     }
     Ok(out)
+}
+
+pub(crate) fn is_reparse_entry(meta: &cap_std::fs::Metadata) -> bool {
+    is_reparse(meta)
 }
 
 fn is_reparse(meta: &cap_std::fs::Metadata) -> bool {

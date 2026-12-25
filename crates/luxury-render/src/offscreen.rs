@@ -334,6 +334,22 @@ impl OffscreenRenderer {
         self.cache.frame_metrics
     }
 
+    /// Atomically reloads a WGSL shader inside a `wgpu` validation error scope,
+    /// preserving the Last-Known-Good pipeline on any syntax/type/layout failure.
+    pub fn reload_shader(
+        &mut self,
+        shader: crate::ReloadableShader,
+        wgsl: &str,
+    ) -> Result<(), crate::ShaderReloadError> {
+        self.cache.reload_shader(&self.device, shader, wgsl)
+    }
+
+    /// Evicts updated geometry/texture IDs so the next frame uploads fresh GPU buffers.
+    pub fn invalidate_cached_assets(&mut self, geometry_ids: &[u64], texture_ids: &[u64]) {
+        self.cache
+            .invalidate_cached_assets(geometry_ids, texture_ids);
+    }
+
     /// Encodes and submits a full 3D frame without synchronous pixel readback,
     /// using the exact same `GpuRenderCache`, non-blocking 3-slot timestamp
     /// profiler, and frame metrics as windowed rendering (zero DWM `acquire_ms`).

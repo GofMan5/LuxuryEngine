@@ -23,7 +23,9 @@ pub mod volumetric_fog;
 pub mod water;
 pub use allocator::VramStats;
 pub use atmosphere::{DayNightParams, EvaluatedSky, evaluate_day_night_sky};
-pub use cache::{MipLevel, generate_linear_mipmaps, generate_srgb_mipmaps};
+pub use cache::{
+    MipLevel, ReloadableShader, ShaderReloadError, generate_linear_mipmaps, generate_srgb_mipmaps,
+};
 pub use capture::{AviSummary, AviWriter};
 pub use culling::CullingStats;
 pub use foliage::{FoliageDrawData, MAX_FOLIAGE_BENDERS};
@@ -400,6 +402,23 @@ impl Renderer {
     /// Limits per-frame uncached mesh texture uploads to `bytes` (`None` = unlimited).
     pub fn set_texture_upload_budget(&mut self, bytes: Option<usize>) {
         self.texture_upload_budget = bytes;
+    }
+
+    /// Atomically reloads a WGSL shader and rebuilds its cached pipelines inside a
+    /// `wgpu` validation error scope. Keeps the Last-Known-Good pipeline on any error.
+    pub fn reload_shader(
+        &mut self,
+        shader: ReloadableShader,
+        wgsl: &str,
+    ) -> Result<(), ShaderReloadError> {
+        self.cache.reload_shader(&self.device, shader, wgsl)
+    }
+
+    /// Evicts updated geometry/texture IDs from the GPU cache so the next frame uploads
+    /// fresh bytes while keeping stable IDs intact.
+    pub fn invalidate_cached_assets(&mut self, geometry_ids: &[u64], texture_ids: &[u64]) {
+        self.cache
+            .invalidate_cached_assets(geometry_ids, texture_ids);
     }
 
     /// Effective MSAA sample count supported on the current adapter/surface format.

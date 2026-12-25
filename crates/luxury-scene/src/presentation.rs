@@ -86,6 +86,10 @@ fn rgba_size(width: u32, height: u32, remaining: usize) -> io::Result<usize> {
     Ok(size)
 }
 
+pub(crate) fn decode_png_bounded(bytes: &[u8], rel: &str) -> io::Result<TexturePixels> {
+    decode_png(bytes, MAX_RGBA_BYTES).map_err(|e| invalid(format!("PNG '{rel}': {e}")))
+}
+
 fn decode_png(bytes: &[u8], remaining: usize) -> io::Result<TexturePixels> {
     if bytes.len() > MAX_SOURCE_BYTES as usize {
         return Err(invalid("PNG input exceeds 16 MiB"));

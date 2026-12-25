@@ -6,6 +6,7 @@ mod capability;
 mod cook;
 mod document;
 mod gateway;
+pub mod hot_reload;
 mod migrate;
 mod owner;
 pub mod prefab;
@@ -31,6 +32,10 @@ pub use gateway::{
     Actor, ApplyReceipt, Body3DInput, Camera3DInput, CommandGateway, CommandScope, EntityInput,
     GatewayError, Grant, LightInput, MAX_BATCH_OPERATIONS, MAX_IDEMPOTENCY_ENTRIES, MAX_UNDO_BYTES,
     MAX_UNDO_ENTRIES, Operation, PlaySession, SaveReceipt, Trigger3DInput, UndoReceipt,
+};
+pub use hot_reload::{
+    AssetWatchSet, DEFAULT_DEBOUNCE, ProjectHotReloader, ReloadError, ReloadOutcome,
+    SceneChangeEvent, SceneReloadAction, WatchKind, is_ignored_watch_path, is_transient_io_error,
 };
 pub use luxury_assets::{
     Animation, Channel, ChannelValues, GltfError, Interpolation, Node, NodeTrs, Primitive, Skin,

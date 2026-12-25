@@ -3,6 +3,7 @@
 
 mod bindless;
 mod encode;
+mod hot_reload;
 mod init;
 mod mipmaps;
 mod passes;
@@ -17,6 +18,7 @@ use passes::{
     draw_grouped_quads, encode_depth_only_pass, encode_fullscreen_pass, encode_occluder_depth_pass,
 };
 
+pub use hot_reload::{ReloadableShader, ShaderReloadError};
 use mipmaps::hash_texture_content;
 pub use mipmaps::{MipLevel, generate_linear_mipmaps, generate_srgb_mipmaps};
 

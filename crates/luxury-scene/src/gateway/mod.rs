@@ -108,6 +108,63 @@ impl CommandGateway {
         &self.audio
     }
 
+    /// Replaces one imported glTF model asset in-place after validated hot-reload.
+    /// Does not modify scene revision, dirty flag, or undo history.
+    pub fn replace_model_asset(&mut self, updated: ModelAsset) -> bool {
+        if let Some(slot) = self.models.iter_mut().find(|m| m.id == updated.id) {
+            *slot = updated;
+            return true;
+        }
+        false
+    }
+
+    /// Evaluates whether an externally updated `main.scene.json` can be applied safely
+    /// or must wait behind a non-destructive conflict banner (`dirty` or `play_active`).
+    pub fn check_external_scene_conflict(
+        &self,
+        incoming_scene: &Scene,
+        incoming_manifest: &ProjectManifest,
+    ) -> crate::SceneReloadAction {
+        let incoming_digest = canonical_scene(incoming_scene, incoming_manifest)
+            .ok()
+            .map(|b| <[u8; 32]>::from(Sha256::digest(b)));
+        if incoming_digest.is_some() && incoming_digest == self.persisted_digest {
+            return crate::SceneReloadAction::NoChange;
+        }
+        if self.play_active {
+            return crate::SceneReloadAction::ConflictPlayActive;
+        }
+        if self.dirty {
+            return crate::SceneReloadAction::ConflictDirty;
+        }
+        crate::SceneReloadAction::ApplySafe
+    }
+
+    /// Atomically installs a validated external scene + manifest from disk.
+    /// Refuses with `GatewayError::PlayActive` while Play mode is running.
+    pub fn reload_scene_from_disk(
+        &mut self,
+        scene: Scene,
+        manifest: ProjectManifest,
+    ) -> Result<(), GatewayError> {
+        if self.play_active {
+            return Err(GatewayError::PlayActive);
+        }
+        self.persisted_digest = canonical_scene(&scene, &manifest)
+            .ok()
+            .map(|b| Sha256::digest(b).into());
+        self.scene_id = scene.id;
+        self.project_id = manifest.project_id;
+        self.manifest = manifest;
+        self.scene = scene;
+        self.revision = self.revision.saturating_add(1);
+        self.persisted_revision = self.revision;
+        self.dirty = false;
+        self.undo.clear();
+        self.redo.clear();
+        Ok(())
+    }
+
     /// The manifest's asset declarations (id and project-relative path), for
     /// hosts that list the asset catalog. Paths are host-side data; the MCP
     /// wire never forwards them.

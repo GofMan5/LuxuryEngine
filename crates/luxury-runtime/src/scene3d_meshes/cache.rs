@@ -73,6 +73,38 @@ impl ModelRenderCache {
         );
     }
 
+    /// Evicts all cached primitives, textures, node bounds, and subtrees belonging
+    /// to `asset_id` and returns the invalidated GPU `(geometry_ids, texture_ids)`.
+    /// Callers pass those IDs to `Renderer::invalidate_cached_assets` after hot-reload.
+    pub fn invalidate_asset(&mut self, asset_id: Uuid) -> (Vec<u64>, Vec<u64>) {
+        let mut geom_ids = Vec::new();
+        let mut tex_ids = Vec::new();
+        self.node_bounds.retain(|(id, _), _| *id != asset_id);
+        self.subtrees.retain(|(id, _), _| *id != asset_id);
+        self.primitives.retain(|(id, _, _), prim| {
+            if *id == asset_id {
+                geom_ids.push(prim.geometry_id);
+                tex_ids.push(prim.texture_id);
+                false
+            } else {
+                true
+            }
+        });
+        self.textures.retain(|(id, _), tex| {
+            if *id == asset_id {
+                tex_ids.push(tex.texture_id);
+                false
+            } else {
+                true
+            }
+        });
+        geom_ids.sort_unstable();
+        geom_ids.dedup();
+        tex_ids.sort_unstable();
+        tex_ids.dedup();
+        (geom_ids, tex_ids)
+    }
+
     /// Pre-computes sRGB mipmap chains for all uncached textures in `models`
     /// in parallel across all logical CPU cores via [`parallel_scope_map`].
     pub fn prewarm(&mut self, models: &[ModelAsset]) {

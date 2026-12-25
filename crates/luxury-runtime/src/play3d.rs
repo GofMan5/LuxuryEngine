@@ -215,6 +215,16 @@ impl PlaySession3D {
         cache.prewarm(models);
     }
 
+    /// Invalidates cached CPU primitives/textures for `asset_id` after hot-reload and
+    /// returns the affected GPU `(geometry_ids, texture_ids)` for renderer eviction.
+    pub fn invalidate_model_asset(&self, asset_id: Uuid) -> (Vec<u64>, Vec<u64>) {
+        let mut cache = self
+            .render_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        cache.invalidate_asset(asset_id)
+    }
+
     pub fn locomotion(&self) -> Locomotion {
         self.locomotion
     }

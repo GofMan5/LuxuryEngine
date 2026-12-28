@@ -980,12 +980,6 @@ dependencies = [
 
 [[package]]
 name = "glam"
-version = "0.30.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
-
-[[package]]
-name = "glam"
 version = "0.34.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
@@ -1303,7 +1297,7 @@ checksum = "92df3bfdb0c2f061c5899695d1c1c8616b427005970f4b7fb129f587435b4644"
 dependencies = [
  "atomic-arena",
  "cpal",
- "glam 0.34.3",
+ "glam",
  "mint",
  "pastey",
  "rtrb",
@@ -1400,7 +1394,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "luxury-assets"
 version = "0.2.0"
 dependencies = [
- "glam 0.30.10",
+ "glam",
  "image",
  "serde",
  "serde_json",
@@ -1454,7 +1448,7 @@ dependencies = [
 name = "luxury-net"
 version = "0.2.0"
 dependencies = [
- "glam 0.30.10",
+ "glam",
  "luxury-core",
  "luxury-runtime",
  "luxury-scene",
@@ -1496,7 +1490,7 @@ dependencies = [
 name = "luxury-runtime"
 version = "0.2.0"
 dependencies = [
- "glam 0.30.10",
+ "glam",
  "hecs",
  "luxury-core",
  "luxury-render",
@@ -1510,7 +1504,7 @@ version = "0.2.0"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
- "glam 0.30.10",
+ "glam",
  "image",
  "luxury-assets",
  "luxury-core",
@@ -1524,7 +1518,7 @@ dependencies = [
 name = "luxury-server"
 version = "0.2.0"
 dependencies = [
- "glam 0.30.10",
+ "glam",
  "luxury-core",
  "luxury-net",
  "luxury-runtime",

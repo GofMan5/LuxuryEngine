@@ -11,7 +11,7 @@ luxury-core = { path = "../luxury-core" }
 cap-fs-ext = "=4.0.3"
 cap-std = "=4.0.3"
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
-glam = "=0.30.10"
+glam = "=0.34.3"
 serde = { version = "=1.0.230", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 sha2 = "=0.11.3"

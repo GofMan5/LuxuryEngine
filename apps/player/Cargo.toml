@@ -24,4 +24,4 @@ epaint_default_fonts = "=0.38.1"
 workspace = true
 
 [dev-dependencies]
-wgpu = { version = "=30.0.2", default-features = false, features = ["std", "vulkan", "dx12", "wgsl"] }
+wgpu = { version = "=31.0.1", default-features = false, features = ["std", "vulkan", "dx12", "wgsl"] }
